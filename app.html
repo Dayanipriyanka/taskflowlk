@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlowLK — Complete Tasks. Earn Rewards.</title>
+<script defer src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+:root {
+  --navy-900: #0a0e27; --navy-800: #0f1535; --navy-700: #151b42; --navy-600: #1c2350;
+  --blue-500: #2563eb; --blue-400: #3b82f6; --blue-300: #60a5fa; --electric: #00d4ff;
+  --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+  --text: #e2e8f0; --text-muted: #94a3b8; --border: rgba(255,255,255,0.08);
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Sinhala', sans-serif; background: var(--navy-900); color: var(--text); min-height: 100vh; display:flex; justify-content:center; overflow-x:hidden; }
+
+.app { width:100%; max-width:480px; min-height:100vh; background: var(--navy-900); position:relative; display:flex; flex-direction:column; padding-bottom:80px; }
+#admin-app .app { padding-bottom: 20px; }
+.screen { display: none; width:100%; max-width:480px; }
+.screen.active { display: flex; flex-direction: column; min-height: 100vh; }
+
+.auth-screen { padding: 40px 24px; display: flex; flex-direction: column; justify-content: center; min-height: 100vh; }
+.auth-logo { text-align: center; margin-bottom: 30px; }
+.auth-logo .logo-mark { width: 64px; height: 64px; font-size: 32px; margin: 0 auto 12px; border-radius: 16px; background:linear-gradient(135deg, var(--blue-500), var(--electric)); display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; box-shadow:0 8px 30px rgba(0,212,255,0.3);}
+.auth-logo h1 { font-size: 24px; font-weight: 800; }
+.auth-card { background: var(--navy-800); border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+.auth-title { font-size: 20px; font-weight: 700; margin-bottom: 20px; text-align: center; }
+.auth-toggle { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-muted); cursor: pointer; }
+.auth-toggle span { color: var(--blue-400); font-weight: 600; }
+.admin-demo-btn { background: rgba(239,68,68,0.1); border: 1px dashed var(--red); color: var(--red); width: 100%; padding: 12px; border-radius: 10px; margin-top: 20px; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 13px; transition: 0.2s; }
+.admin-demo-btn:active { background: rgba(239,68,68,0.2); transform: scale(0.98); }
+
+.pass-wrap { position:relative; }
+.pass-wrap .input { padding-right:44px; }
+.pass-toggle { position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-muted); font-size:16px; cursor:pointer; padding:8px; }
+
+.code-input { width:100%; background:var(--navy-900); border:2px solid var(--blue-500); border-radius:14px; padding:18px 10px; color:var(--text); font-size:24px; font-family:'Courier New', monospace; outline:none; text-align:center; letter-spacing:6px; font-weight:800; }
+.code-input::placeholder { letter-spacing:0; font-size:13px; font-weight:400; color:var(--text-muted); font-family:-apple-system, sans-serif; }
+.demo-banner { background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-radius:10px; padding:12px; margin-bottom:16px; }
+.demo-banner .db-title { font-size:12px; font-weight:700; color:var(--amber); margin-bottom:4px; }
+.demo-banner .db-code { font-size:20px; font-weight:800; color:var(--text); letter-spacing:4px; text-align:center; padding:6px 0; }
+.demo-banner .db-note { font-size:10px; color:var(--text-muted); text-align:center; line-height:1.4; }
+
+.resend-row { display:flex; justify-content:space-between; align-items:center; margin-top:12px; font-size:12px; }
+.resend-btn { background:none; border:none; color:var(--blue-400); font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; padding:4px 0; }
+.resend-btn:disabled { color:var(--text-muted); cursor:not-allowed; }
+.change-email-btn { background:none; border:none; color:var(--text-muted); font-family:inherit; font-size:12px; cursor:pointer; text-decoration:underline; }
+
+.survey-device-btn { flex:1; padding:16px 14px; border:1px solid var(--border); background:var(--navy-900); color:var(--text-muted); border-radius:12px; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; transition:all 0.2s; }
+.survey-device-btn span { font-size:26px; }
+.survey-device-btn.active { background:linear-gradient(135deg, var(--blue-500), var(--blue-400)); color:#fff; border-color:var(--blue-500); box-shadow:0 4px 15px rgba(37,99,235,0.4); }
+.survey-warning { background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.35); border-radius:12px; padding:14px; margin-top:18px; }
+.survey-warning .warn-title { font-size:13px; font-weight:700; color:var(--red); margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.survey-warning p { font-size:12px; color:var(--text-muted); line-height:1.6; margin:0; }
+.survey-warning p b { color:var(--red); }
+
+.detected-device-card { background:linear-gradient(135deg, rgba(16,185,129,0.1), rgba(59,130,246,0.08)); border:2px solid var(--green); border-radius:14px; padding:20px 16px; text-align:center; margin-bottom:14px; }
+.detected-device-card .det-icon { font-size:52px; line-height:1; margin-bottom:10px; }
+.detected-device-card .det-label { font-size:11px; color:var(--text-muted); margin-bottom:4px; letter-spacing:0.5px; }
+.detected-device-card .det-name { font-size:20px; font-weight:800; color:var(--text); }
+.detected-device-card .det-badge { display:inline-block; margin-top:8px; font-size:10px; font-weight:700; color:var(--green); background:rgba(16,185,129,0.15); padding:4px 10px; border-radius:20px; }
+.detected-device-card .det-note { font-size:11px; color:var(--text-muted); margin-top:10px; line-height:1.5; }
+
+.change-device-link { text-align:center; font-size:11px; color:var(--blue-400); cursor:pointer; text-decoration:underline; margin-bottom:12px; display:block; }
+.manual-device-picker { display:none; margin-bottom:14px; }
+.manual-device-picker.show { display:block; }
+.manual-device-picker .row { display:flex; gap:10px; }
+
+.header { position:sticky; top:0; z-index:100; background:linear-gradient(180deg, var(--navy-800) 0%, rgba(15,21,53,0.95) 100%); backdrop-filter:blur(20px); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-mark { width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg, var(--blue-500), var(--electric)); display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; font-size:16px; }
+.logo-text { font-weight:700; font-size:16px; letter-spacing:-0.3px; }
+.logo-text span { background:linear-gradient(135deg, var(--blue-300), var(--electric)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+
+.page { display:none; padding:20px; animation:fadeIn 0.3s ease; flex:1; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+.section-title { font-size:15px; font-weight:700; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; }
+
+.balance-card { background:linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #0e7490 100%); border-radius:20px; padding:24px; margin-bottom:16px; position:relative; overflow:hidden; box-shadow:0 10px 40px rgba(37,99,235,0.3); }
+.balance-label { font-size:12px; opacity:0.8; margin-bottom:6px; position:relative; }
+.balance-amount { font-size:34px; font-weight:800; letter-spacing:-1px; position:relative; }
+.balance-amount .currency { font-size:16px; font-weight:600; opacity:0.85; margin-right:4px; }
+.balance-actions { display:flex; gap:10px; margin-top:18px; position:relative; }
+.btn-primary { flex:1; background:#fff; color:var(--navy-900); border:none; padding:12px; border-radius:12px; font-weight:700; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+.btn-secondary { flex:1; background:rgba(255,255,255,0.15); color:#fff; border:1px solid rgba(255,255,255,0.3); padding:12px; border-radius:12px; font-weight:600; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
+.stat-card { background:var(--navy-700); border:1px solid var(--border); border-radius:14px; padding:14px; }
+.stat-label { font-size:11px; color:var(--text-muted); margin-bottom:6px; }
+.stat-value { font-size:18px; font-weight:700; }
+.stat-value.green { color:var(--green); }
+.stat-value.blue { color:var(--blue-400); }
+.stat-value.amber { color:var(--amber); }
+
+.device-locked-badge { background:var(--navy-800); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+.device-locked-badge .left { display:flex; align-items:center; gap:10px; }
+.device-locked-badge .icon { font-size:22px; }
+.device-locked-badge .lbl { font-size:10px; color:var(--text-muted); }
+.device-locked-badge .val { font-size:13px; font-weight:700; }
+.device-locked-badge .lock-tag { font-size:10px; color:var(--green); background:rgba(16,185,129,0.12); padding:3px 8px; border-radius:6px; font-weight:700; }
+
+/* ===== SIM SELECTOR ===== */
+.sim-selector { display:flex; gap:6px; margin-bottom:14px; overflow-x:auto; padding-bottom:5px; }
+.sim-btn { flex:1; min-width:70px; padding:10px 6px; border:1px solid var(--border); background:var(--navy-700); color:var(--text-muted); border-radius:12px; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; transition:all 0.2s; }
+.sim-btn .sim-icon { font-size:18px; line-height:1; }
+.sim-btn:active { transform: scale(0.96); }
+.sim-btn.active { color:#fff; border-color:transparent; box-shadow:0 4px 15px rgba(0,0,0,0.35); }
+.sim-btn[data-sim="dialog"].active  { background:linear-gradient(135deg, #e11d48, #be123c); }
+.sim-btn[data-sim="hutch"].active   { background:linear-gradient(135deg, #f97316, #ea580c); }
+.sim-btn[data-sim="airtel"].active  { background:linear-gradient(135deg, #dc2626, #b91c1c); }
+.sim-btn[data-sim="mobitel"].active { background:linear-gradient(135deg, #0891b2, #0e7490); }
+
+.category-selector { display:flex; gap:6px; margin-bottom:16px; overflow-x:auto; padding-bottom:5px; }
+.category-btn { padding:8px 12px; border:1px solid var(--border); background:var(--navy-700); color:var(--text-muted); border-radius:20px; font-family:inherit; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.category-btn.active { background:var(--blue-400); color:#fff; border-color:var(--blue-400); }
+
+.task-card { background:var(--navy-700); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; display:flex; gap:12px; align-items:center; cursor:pointer; transition:transform 0.2s; }
+.task-card:active { transform:scale(0.98); background:var(--navy-600); }
+.task-icon { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; }
+.task-info { flex:1; }
+.task-title { font-size:13px; font-weight:600; margin-bottom:3px; }
+.task-meta { font-size:11px; color:var(--text-muted); }
+.task-reward-amount { font-size:14px; font-weight:700; color:var(--green); }
+.task-completed { opacity: 0.6; pointer-events: none; border-left: 3px solid var(--green); }
+.task-pending { opacity: 0.8; pointer-events: none; border-left: 3px solid var(--amber); }
+
+.withdraw-card { background:var(--navy-700); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:14px; }
+.input-group { margin-bottom:14px; }
+.input-label { font-size:12px; color:var(--text-muted); margin-bottom:6px; display:block; }
+.input { width:100%; background:var(--navy-800); border:1px solid var(--border); border-radius:10px; padding:12px 14px; color:var(--text); font-size:14px; font-family:inherit; outline:none; }
+.fee-breakdown { background:var(--navy-800); border-radius:10px; padding:12px; margin-bottom:14px; }
+.fee-row { display:flex; justify-content:space-between; font-size:12px; padding:4px 0; }
+.fee-row.total { border-top:1px solid var(--border); margin-top:6px; padding-top:10px; font-weight:700; font-size:14px; }
+
+textarea.input { resize: vertical; min-height: 100px; }
+
+.btn-red { width:100%; background:linear-gradient(135deg, #ef4444, #dc2626); color:#fff; border:none; padding:14px; border-radius:12px; font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; box-shadow: 0 4px 15px rgba(239,68,68,0.4); transition: transform 0.2s; }
+.btn-red:active { transform: scale(0.98); }
+.btn-red:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+.btn-blue { width:100%; background:linear-gradient(135deg, var(--blue-500), var(--blue-400)); color:#fff; border:none; padding:14px; border-radius:12px; font-weight:700; font-size:14px; cursor:pointer; font-family:inherit; transition: transform 0.2s; }
+.btn-blue:active { transform: scale(0.98); }
+.btn-blue:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+
+.history-item { background: var(--navy-800); padding: 10px; border-radius: 8px; margin-top: 8px; display: flex; justify-content: space-between; font-size: 12px; border-left: 3px solid var(--amber); }
+.history-item.paid { border-left-color: var(--green); }
+.history-item.rejected { border-left-color: var(--red); }
+
+.admin-tabs { display: flex; background: var(--navy-800); border-radius: 12px; padding: 4px; margin-bottom: 20px; overflow-x:auto; }
+.admin-tab-btn { flex: 1; padding: 10px; border: none; background: transparent; color: var(--text-muted); border-radius: 8px; font-family: inherit; font-weight: 600; font-size: 12px; cursor: pointer; transition: all 0.2s; white-space:nowrap; }
+.admin-tab-btn.active { background: var(--blue-500); color: #fff; }
+.admin-page { display: none; }
+.admin-page.active { display: block; animation: fadeIn 0.3s; }
+
+.admin-card { background: var(--navy-800); border: 1px solid var(--border); border-radius: 14px; padding: 14px; overflow-x: auto; }
+
+.admin-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+.admin-table th { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); color: var(--text-muted); }
+.admin-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.clickable-name { color: var(--blue-300); font-weight: bold; cursor: pointer; text-decoration: underline; }
+
+.badge { display:inline-block; padding:3px 8px; border-radius:6px; font-size:10px; font-weight:700; }
+.badge.success { background:rgba(16,185,129,0.15); color:var(--green); }
+.badge.pending { background:rgba(245,158,11,0.15); color:var(--amber); }
+.badge.rejected { background:rgba(239,68,68,0.15); color:var(--red); }
+
+.proof-thumb { max-width:100px; max-height:100px; border-radius:6px; cursor:pointer; border:1px solid var(--border); margin-top:6px; display:block; }
+input[type="file"].input { padding:8px; font-size:12px; }
+
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+.modal-overlay.active { display: flex; }
+.modal-content { background: var(--navy-700); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 400px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); max-height: 90vh; overflow-y: auto; }
+.modal-content h3 { color: var(--blue-300); margin-bottom: 15px; font-size: 18px; text-align: center; }
+.modal-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; gap:10px; }
+.modal-row:last-child { border-bottom: none; }
+.modal-row span:first-child { color: var(--text-muted); }
+.modal-row span:last-child { font-weight: bold; text-align:right; word-break:break-word; }
+.btn-close { width: 100%; background: var(--navy-600); color: white; border: 1px solid var(--border); padding: 12px; border-radius: 10px; margin-top: 20px; cursor: pointer; font-weight: bold; font-family: inherit; }
+
+.bottom-nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; background:rgba(15,21,53,0.98); border-top:1px solid var(--border); padding:8px 4px 12px; display:flex; justify-content:space-around; z-index:100; }
+.nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 8px; border:none; background:none; color:var(--text-muted); cursor:pointer; font-family:inherit; font-size:10px; font-weight:600; flex:1; }
+.nav-item.active { color:var(--blue-400); }
+.nav-icon { font-size:20px; }
+
+.toast { position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(100px); background:var(--navy-700); border:1px solid var(--blue-500); color:var(--text); padding:12px 20px; border-radius:12px; font-size:13px; font-weight:600; opacity:0; transition:all 0.3s; z-index:2000; max-width:90%; text-align:center; }
+.toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+.usd-card { background:linear-gradient(135deg, #1e293b, #334155); border-radius:14px; padding:14px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; }
+.usd-label { font-size:11px; color:var(--text-muted); margin-bottom:4px; }
+.usd-value { font-size:16px; font-weight:700; }
+
+/* ===== PROFILE PAGE ===== */
+.profile-header {
+  background: linear-gradient(135deg, rgba(37,99,235,0.15), rgba(0,212,255,0.1));
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.profile-avatar {
+  width: 88px; height: 88px; border-radius: 50%;
+  margin: 0 auto 12px;
+  background: linear-gradient(135deg, var(--blue-500), var(--electric));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 38px; font-weight: 800; color: #fff;
+  box-shadow: 0 8px 25px rgba(37,99,235,0.4);
+}
+.profile-name { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+.profile-email { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; word-break: break-all; }
+.profile-badge {
+  display: inline-block; font-size: 10px; font-weight: 600;
+  color: var(--blue-300); background: rgba(59,130,246,0.12);
+  padding: 4px 12px; border-radius: 20px;
+}
+
+.info-card {
+  background: var(--navy-700);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.info-row:last-child { border-bottom: none; }
+.info-left { display: flex; align-items: center; gap: 10px; color: var(--text-muted); }
+.info-left span { font-size: 16px; }
+.info-right { font-weight: 700; text-align: right; word-break: break-all; }
+
+.action-list {
+  background: var(--navy-700);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.action-row {
+  width: 100%;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px;
+  background: none; border: none;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer; text-align: left;
+  transition: background 0.15s;
+}
+.action-row:last-child { border-bottom: none; }
+.action-row:active { background: var(--navy-600); }
+
+.logout-btn {
+  width: 100%;
+  background: rgba(239,68,68,0.12);
+  border: 1px solid rgba(239,68,68,0.4);
+  color: var(--red);
+  padding: 14px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.logout-btn:active { background: rgba(239,68,68,0.2); transform: scale(0.98); }
+
+/* ===== SUPPORT BUTTONS ===== */
+.support-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  margin-bottom: 10px;
+  transition: transform 0.2s, box-shadow 0.2s;
+  border: none;
+  cursor: pointer;
+}
+.support-btn:active { transform: scale(0.97); }
+
+.support-btn-wa {
+  background: linear-gradient(135deg, #25D366, #128C7E);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(37,211,102,0.35);
+}
+
+.support-call-warn {
+  background: rgba(239,68,68,0.1);
+  border: 1px solid rgba(239,68,68,0.4);
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.support-call-warn p {
+  font-size: 12px;
+  color: var(--red);
+  line-height: 1.6;
+  margin: 0;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div class="screen active" id="auth-screen">
+  <div class="auth-screen">
+    <div class="auth-logo">
+      <div class="logo-mark">T</div>
+      <h1>TaskFlow<span>LK</span></h1>
+    </div>
+
+    <div class="auth-card">
+      <div id="login-form" style="display: block;">
+        <div class="auth-title">පිවිසෙන්න (Login)</div>
+        <div class="input-group">
+          <label class="input-label">පරිශීලක නාමය (Username)</label>
+          <input type="text" class="input" id="loginUsername" placeholder="ඔබේ නම ඇතුලත් කරන්න" autocomplete="username">
+        </div>
+        <div class="input-group">
+          <label class="input-label">මුරපදය (Password)</label>
+          <div class="pass-wrap">
+            <input type="password" class="input" id="loginPassword" placeholder="මුරපදය ඇතුලත් කරන්න" autocomplete="current-password">
+            <button type="button" class="pass-toggle" onclick="togglePassword('loginPassword', this)">👁️</button>
+          </div>
+        </div>
+        <button type="button" class="btn-blue" style="margin-top:20px;" id="loginBtn" onclick="doLogin()">පිවිසෙන්න</button>
+        <div class="auth-toggle" onclick="showSignupForm()">
+          ගිණුමක් නැද්ද? <span>ලියාපදිංචි වන්න (Sign Up)</span>
+        </div>
+      </div>
+
+      <div id="signup-form" style="display: none;">
+        <div class="auth-title">ලියාපදිංචි වන්න (Sign Up)</div>
+        <div class="input-group">
+          <label class="input-label">පරිශීලක නාමය (Username)</label>
+          <input type="text" class="input" id="signupUsername" placeholder="අලුත් නමක් ඇතුලත් කරන්න" autocomplete="username">
+        </div>
+        <div class="input-group">
+          <label class="input-label">📧 ඊමේල් ලිපිනය (Email)</label>
+          <input type="email" class="input" id="signupEmail" placeholder="example@gmail.com" autocomplete="email">
+        </div>
+        <div class="input-group">
+          <label class="input-label">මුරපදය (Password - අවම 6 අකුරු)</label>
+          <div class="pass-wrap">
+            <input type="password" class="input" id="signupPassword" placeholder="මුරපදය ඇතුලත් කරන්න" autocomplete="new-password">
+            <button type="button" class="pass-toggle" onclick="togglePassword('signupPassword', this)">👁️</button>
+          </div>
+        </div>
+        <div class="input-group">
+          <label class="input-label">මුරපදය තහවුරු කරන්න (Confirm Password)</label>
+          <div class="pass-wrap">
+            <input type="password" class="input" id="signupConfirmPassword" placeholder="මුරපදය ආයේ ඇතුලත් කරන්න" autocomplete="new-password">
+            <button type="button" class="pass-toggle" onclick="togglePassword('signupConfirmPassword', this)">👁️</button>
+          </div>
+        </div>
+        <button type="button" class="btn-blue" style="margin-top:20px;" id="signupBtn" onclick="doSignup()">ලියාපදිංචි වන්න</button>
+        <div class="auth-toggle" onclick="showLoginForm()">
+          දැනටමත් ගිණුමක් තිබේද? <span>පිවිසෙන්න (Login)</span>
+        </div>
+      </div>
+
+      <button type="button" class="admin-demo-btn" onclick="showAdminLoginModal()">👑 Admin Panel එකට පිවිසෙන්න</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMAIL VERIFY SCREEN -->
+<div class="screen" id="email-verify-screen">
+  <div class="auth-screen">
+    <div class="auth-logo">
+      <div class="logo-mark">📧</div>
+      <h1>Verify <span>Email</span></h1>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-title">📧 ඊමේල් තහවුරු කරන්න</div>
+      <p style="font-size:12px; color:var(--text-muted); text-align:center; margin-bottom:18px; line-height:1.5;">
+        අපි <b id="verifyEmailDisplay" style="color:var(--blue-300);">-</b> වෙතට<br>අංක 6ක code එකක් යවා ඇත
+      </p>
+
+      <div class="demo-banner" id="demoBanner" style="display:none;">
+        <div class="db-title">🟡 DEMO MODE (EmailJS Setup නොකළා)</div>
+        <div class="db-code" id="demoCodeDisplay">-</div>
+        <div class="db-note">මේ code එක පහළ type කරන්න. (Real email යවන්න EmailJS setup කරන්න)</div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">ඊමේල් එකට ලැබුණු Code එක ඇතුලත් කරන්න</label>
+        <input type="text" class="code-input" id="emailCodeInput" maxlength="6" placeholder="Type 6-digit code" inputmode="numeric" autocomplete="one-time-code">
+      </div>
+
+      <button type="button" class="btn-blue" style="margin-top:16px;" id="verifyCodeBtn" onclick="verifyEmailCode()">✔ තහවුරු කරන්න (Verify)</button>
+
+      <div class="resend-row">
+        <button type="button" class="resend-btn" id="resendBtn" onclick="resendCode()">🔄 Code එක ආයේ යවන්න</button>
+        <button type="button" class="change-email-btn" onclick="cancelEmailVerify()">Cancel</button>
+      </div>
+
+      <div style="text-align:center; margin-top:16px; font-size:11px; color:var(--text-muted);">
+        <span id="resendTimerText"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SURVEY SCREEN -->
+<div class="screen" id="survey-screen">
+  <div class="auth-screen">
+    <div class="auth-logo">
+      <div class="logo-mark">T</div>
+      <h1>TaskFlow<span>LK</span></h1>
+    </div>
+
+    <div class="auth-card">
+      <div class="auth-title">📋 උපාංගය හඳුනාගැනීම</div>
+      <p style="font-size:12px; color:var(--text-muted); text-align:center; margin-bottom:18px; line-height:1.5;">
+        ඔබගේ උපාංගය ස්වයංක්‍රීයව හඳුනාගන්නා ලදී
+      </p>
+
+      <div class="detected-device-card">
+        <div class="det-icon" id="detectedIcon">🤖</div>
+        <div class="det-label">ඔබගේ උපාංගය (Your Device)</div>
+        <div class="det-name" id="detectedName">Android</div>
+        <div class="det-badge">✓ Auto-detected</div>
+        <div class="det-note">මෙය වැරදි නම් පහත "වෙනස් කරන්න" ක්ලික් කරන්න.</div>
+      </div>
+
+      <span class="change-device-link" onclick="toggleManualPicker()">🔄 උපාංගය වෙනස් කරන්න (Change)</span>
+
+      <div class="manual-device-picker" id="manualPicker">
+        <div class="row">
+          <button type="button" class="survey-device-btn" id="survey-android" onclick="setSurveyDevice('android')">
+            <span>🤖</span>Android
+          </button>
+          <button type="button" class="survey-device-btn" id="survey-ios" onclick="setSurveyDevice('ios')">
+            <span>🍎</span>iPhone
+          </button>
+        </div>
+      </div>
+
+      <div class="survey-warning">
+        <div class="warn-title">⚠️ වැදගත් අවවාදය</div>
+        <p>
+          <b>VPN භාවිතා නොකරන්න!</b> ඔබගේ උපාංගයේ VPN සක්‍රීයව ඇත්නම් TaskFlowLK ගිණුම <b>අවහිර විය හැක</b>. Tasks කිරීමේදී ඔබගේ ස්වාභාවික දත්ත (natural data) පමණක් භාවිතා කරන්න.
+        </p>
+      </div>
+
+      <p style="font-size:11px; color:var(--amber); text-align:center; margin-top:14px; line-height:1.5;">
+        ⚠️ තහවුරු කළ පසු උපාංගය වෙනස් කළ නොහැක!
+      </p>
+
+      <button type="button" class="btn-blue" style="margin-top:16px;" id="surveyConfirmBtn" onclick="submitSurvey()">✔ තහවුරු කරන්න (Confirm)</button>
+    </div>
+  </div>
+</div>
+
+<!-- USER APP -->
+<div class="screen" id="user-app">
+  <div class="app">
+    <div class="header">
+      <div class="logo">
+        <div class="logo-mark">T</div>
+        <div class="logo-text">TaskFlow<span>LK</span></div>
+      </div>
+      <button type="button" style="background:rgba(239,68,68,0.15); color:var(--red); border:none; padding:7px 12px; border-radius:20px; font-weight:600; font-size:12px; cursor:pointer;" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="page active" id="page-dashboard">
+      <div class="balance-card">
+        <div class="balance-label">ලබාගත හැකි ශේෂය</div>
+        <div class="balance-amount" id="userBalanceDisplay"><span class="currency">Rs.</span>0.00</div>
+        <div class="balance-actions">
+          <button type="button" class="btn-primary" onclick="switchTab('withdrawal')">💰 මුදල් ගන්න</button>
+          <button type="button" class="btn-secondary" onclick="switchTab('tasks')">🎯 Tasks</button>
+        </div>
+      </div>
+
+      <div class="usd-card">
+        <div>
+          <div class="usd-label">USD/LKR මිල (ස්ථාවර)</div>
+          <div class="usd-value">$1 = Rs. 300.00</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="usd-value" style="font-size:12px; color:var(--text-muted);">ස්ථාවර අගය</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">💰 මුළු ආදායම</div>
+          <div class="stat-value green" id="userTotalEarnings">Rs.0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">✅ සම්පූර්ණ කළ Tasks</div>
+          <div class="stat-value blue" id="userTaskCount">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-tasks">
+      <div class="section-title">🎯 Tasks Marketplace</div>
+
+      <div class="device-locked-badge">
+        <div class="left">
+          <span class="icon" id="deviceBadgeIcon">🤖</span>
+          <div>
+            <div class="lbl">ඔබගේ උපාංගය (Your Device)</div>
+            <div class="val" id="deviceBadgeName">Android</div>
+          </div>
+        </div>
+        <div class="lock-tag">🔒 Locked</div>
+      </div>
+
+      <div class="section-title" style="margin-top:6px; margin-bottom:8px; font-size:12px; color:var(--text-muted);">
+        📱 ඔබගේ SIM එක තෝරන්න (Select your SIM)
+      </div>
+      <div class="sim-selector">
+        <button type="button" class="sim-btn active" data-sim="dialog"  onclick="selectSim('dialog', this)">
+          <span class="sim-icon">📶</span>Dialog
+        </button>
+        <button type="button" class="sim-btn" data-sim="hutch"   onclick="selectSim('hutch', this)">
+          <span class="sim-icon">📶</span>Hutch
+        </button>
+        <button type="button" class="sim-btn" data-sim="airtel"  onclick="selectSim('airtel', this)">
+          <span class="sim-icon">📶</span>Airtel
+        </button>
+        <button type="button" class="sim-btn" data-sim="mobitel" onclick="selectSim('mobitel', this)">
+          <span class="sim-icon">📶</span>Mobitel
+        </button>
+      </div>
+
+      <div class="category-selector">
+        <button type="button" class="category-btn active" onclick="selectCategory('app', this)">App Downloads</button>
+        <button type="button" class="category-btn" onclick="selectCategory('survey', this)">Surveys</button>
+        <button type="button" class="category-btn" onclick="selectCategory('game', this)">Play Games</button>
+        <button type="button" class="category-btn" onclick="selectCategory('mini', this)">Mini Tasks</button>
+      </div>
+
+      <div id="userTaskList"></div>
+    </div>
+
+    <div class="page" id="page-withdrawal">
+      <div class="section-title">💸 මුදල් ගැනීම (eZ Cash)</div>
+      <div class="withdraw-card">
+        <div class="input-group">
+          <label class="input-label">eZ Cash අංකය (උදා: 0712345678)</label>
+          <input type="tel" class="input" id="withdrawPhone" placeholder="07XXXXXXXX" maxlength="10" inputmode="numeric" autocomplete="tel">
+        </div>
+        <div class="input-group">
+          <label class="input-label">මුදල (අවම Rs.40)</label>
+          <input type="number" class="input" id="amountInput" value="500" oninput="updateFee()">
+        </div>
+        <div class="fee-breakdown">
+          <div class="fee-row"><span>ඉල්ලූ මුදල</span><span>Rs.<span id="feeAmt">500</span>.00</span></div>
+          <div class="fee-row"><span>ගාස්තුව</span><span style="color:var(--red);">−Rs.20.00</span></div>
+          <div class="fee-row total"><span>ලැබෙන මුදල</span><span style="color:var(--green);">Rs.<span id="netAmt">480</span>.00</span></div>
+        </div>
+        <button type="button" class="btn-red" id="withdrawSubmitBtn" onclick="submitWithdrawal()">Submit Request (තහවුරු කරන්න)</button>
+      </div>
+
+      <div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); padding:14px; border-radius:12px; margin-top:15px; display:flex; gap:10px; align-items:center;">
+        <span style="font-size:20px;">📅</span>
+        <p style="font-size:13px; color:var(--green); line-height:1.5; margin:0; font-weight:600;">මුදල් ගෙවීම් සෑම ඉරිදා දිනකම සිදු කෙරේ.</p>
+      </div>
+
+      <div class="section-title" style="margin-top:20px;">📜 මගේ ඉල්ලීම් (My Requests)</div>
+      <div id="userWithdrawHistory"></div>
+    </div>
+
+    <div class="page" id="page-profile">
+      <div class="profile-header">
+        <div class="profile-avatar" id="profileAvatar">U</div>
+        <div class="profile-name" id="profileName">User</div>
+        <div class="profile-email" id="profileEmail">-</div>
+        <div class="profile-badge" id="profileJoined">📅 Joined: -</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">💰 ශේෂය (Balance)</div>
+          <div class="stat-value green" id="profBalance">Rs.0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">💵 මුළු ආදායම</div>
+          <div class="stat-value blue" id="profEarnings">Rs.0.00</div>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:4px;">📋 Account Info</div>
+      <div class="info-card">
+        <div class="info-row">
+          <div class="info-left"><span>📱</span> Device</div>
+          <div class="info-right" id="profDevice">-</div>
+        </div>
+        <div class="info-row">
+          <div class="info-left"><span>📶</span> SIM</div>
+          <div class="info-right" id="profSim">-</div>
+        </div>
+        <div class="info-row">
+          <div class="info-left"><span>✉️</span> Email</div>
+          <div class="info-right" id="profEmail2" style="font-size:11px;">-</div>
+        </div>
+        <div class="info-row">
+          <div class="info-left"><span>✅</span> Tasks Completed</div>
+          <div class="info-right" id="profTasks">0</div>
+        </div>
+        <div class="info-row">
+          <div class="info-left"><span>🔒</span> Email Verified</div>
+          <div class="info-right" style="color:var(--green);">Yes</div>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:20px;">⚙️ Settings</div>
+      <div class="action-list">
+        <button type="button" class="action-row" onclick="openChangePasswordModal()">
+          <span>🔑 Change Password</span>
+          <span style="color:var(--text-muted); font-size:18px;">›</span>
+        </button>
+        <button type="button" class="action-row" onclick="openChangeSimModal()">
+          <span>📶 Change SIM</span>
+          <span style="color:var(--text-muted); font-size:18px;">›</span>
+        </button>
+        <button type="button" class="action-row" onclick="openSupportModal()">
+          <span>💬 Help & Support</span>
+          <span style="color:var(--text-muted); font-size:18px;">›</span>
+        </button>
+      </div>
+
+      <button type="button" class="logout-btn" onclick="logout()">🚪 Logout</button>
+    </div>
+
+    <div class="bottom-nav">
+      <button type="button" class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')"><span class="nav-icon">🏠</span>Home</button>
+      <button type="button" class="nav-item" data-tab="tasks" onclick="switchTab('tasks')"><span class="nav-icon">🎯</span>Tasks</button>
+      <button type="button" class="nav-item" data-tab="withdrawal" onclick="switchTab('withdrawal')"><span class="nav-icon">💸</span>Withdraw</button>
+      <button type="button" class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="nav-icon">👤</span>Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="screen" id="admin-app">
+  <div class="app">
+    <div class="header" style="background:#1e293b;">
+      <div class="logo">
+        <div class="logo-mark" style="background:linear-gradient(135deg, #ef4444, #f59e0b);">A</div>
+        <div class="logo-text">Admin<span>Panel</span></div>
+      </div>
+      <button type="button" style="background:rgba(239,68,68,0.15); color:var(--red); border:none; padding:7px 12px; border-radius:20px; font-weight:600; font-size:12px; cursor:pointer;" onclick="logout()">Logout</button>
+    </div>
+
+    <div style="padding:20px;">
+      <div class="admin-tabs">
+        <button class="admin-tab-btn active" onclick="switchAdminTab('overview', this)">Overview</button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('users', this)">Users</button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('approvals', this)">Task Approvals</button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('withdrawals', this)">Withdrawals</button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('managetasks', this)">Manage Tasks</button>
+      </div>
+
+      <div class="admin-page active" id="admin-tab-overview">
+        <h2 class="section-title">📊 Dashboard Overview</h2>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value" id="totalUsersCount" style="color:var(--blue-400);">0</div></div>
+          <div class="stat-card"><div class="stat-label">Pending Approvals</div><div class="stat-value amber" id="adminPendingCount">0</div></div>
+        </div>
+      </div>
+
+      <div class="admin-page" id="admin-tab-users">
+        <h2 class="section-title">👥 සියලුම පරිශීලකයින්</h2>
+        <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">(විස්තර බලන්න නම මත Click කරන්න)</p>
+        <div class="admin-card">
+          <table class="admin-table">
+            <thead><tr><th>Username</th><th>Balance</th><th>Tasks</th></tr></thead>
+            <tbody id="adminUsersList"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-page" id="admin-tab-approvals">
+        <h2 class="section-title">✅ Task Approvals (අප්‍රූවල් කරන්න)</h2>
+        <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">(යූසර්ස්ලා එවපු සාක්ෂි මෙතන පේනවා)</p>
+        <div class="admin-card">
+          <table class="admin-table">
+            <thead><tr><th>User</th><th>Task/Proof</th><th>Action</th></tr></thead>
+            <tbody id="adminApprovalsList"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-page" id="admin-tab-withdrawals">
+        <h2 class="section-title">💸 Users Withdrawals</h2>
+        <div class="admin-card">
+          <table class="admin-table">
+            <thead><tr><th>User</th><th>Phone</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody id="adminWithdrawalsList"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-page" id="admin-tab-managetasks">
+        <h2 class="section-title">⚙️ Add New Task</h2>
+        <div class="admin-card" style="background:var(--navy-800); padding:15px; margin-bottom:20px;">
+          <div class="input-group">
+            <label class="input-label">Task Name</label>
+            <input type="text" class="input" id="newTaskTitle" placeholder="උදා: Install Keells App">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Instructions (උපදෙස් - යූසර්ට පේන්න)</label>
+            <textarea class="input" id="newTaskInstructions" placeholder="උදා: App එක Download කරලා Register වෙන්න..."></textarea>
+          </div>
+          <div style="display:flex; gap:10px;">
+             <div class="input-group" style="flex:1;">
+               <label class="input-label">Device</label>
+               <select class="input" id="newTaskDevice">
+                 <option value="android">Android</option>
+                 <option value="ios">iPhone</option>
+               </select>
+             </div>
+             <div class="input-group" style="flex:1;">
+               <label class="input-label">SIM</label>
+               <select class="input" id="newTaskSim">
+                 <option value="dialog">Dialog</option>
+                 <option value="hutch">Hutch</option>
+                 <option value="airtel">Airtel</option>
+                 <option value="mobitel">Mobitel</option>
+               </select>
+             </div>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Category</label>
+            <select class="input" id="newTaskCategory">
+              <option value="app">App Download</option>
+              <option value="survey">Survey</option>
+              <option value="game">Play Game</option>
+              <option value="mini">Mini Task</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Reward (Rs.)</label>
+            <input type="number" class="input" id="newTaskReward" placeholder="උදා: 45">
+          </div>
+          <button type="button" class="btn-blue" style="margin-top:10px;" onclick="adminAddTask()">Add Task (+)</button>
+        </div>
+
+        <h2 class="section-title">📋 Current Tasks</h2>
+        <div class="admin-card">
+          <table class="admin-table">
+            <thead><tr><th>Task Name</th><th>Device/SIM/Category</th><th>Reward</th><th>Action</th></tr></thead>
+            <tbody id="adminTasksList"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="adminLoginModal">
+  <div class="modal-content">
+    <h3>👑 Admin Login</h3>
+    <div class="input-group">
+      <label class="input-label">Admin Password</label>
+      <input type="password" class="input" id="adminPasswordInput" placeholder="ඔබේ පාස්වර්ඩ් එක ඇතුලත් කරන්න" autocomplete="current-password">
+    </div>
+    <button type="button" class="btn-blue" onclick="verifyAdminLogin()">පිවිසෙන්න (Login)</button>
+    <button type="button" class="btn-close" onclick="closeModal('adminLoginModal')">Cancel</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="userModal">
+  <div class="modal-content">
+    <h3>👤 User Details</h3>
+    <div class="modal-row"><span>Username:</span><span id="mdlName" style="color:var(--blue-300);">-</span></div>
+    <div class="modal-row"><span>Email:</span><span id="mdlEmail" style="font-size:11px;">-</span></div>
+    <div class="modal-row"><span>Password:</span><span id="mdlPass" style="color:var(--text-muted);">••••••••</span></div>
+    <div class="modal-row"><span>Device:</span><span id="mdlDevice">-</span></div>
+    <div class="modal-row"><span>SIM:</span><span id="mdlSim">-</span></div>
+    <div class="modal-row"><span>User Agent:</span><span id="mdlUA" style="font-size:10px;">-</span></div>
+    <div class="modal-row"><span>Joined Date:</span><span id="mdlJoined">-</span></div>
+    <div class="modal-row"><span>Current Balance:</span><span id="mdlBalance" style="color:var(--green);">-</span></div>
+    <div class="modal-row"><span>Total Earnings:</span><span id="mdlEarnings">-</span></div>
+    <div class="modal-row"><span>Completed Tasks:</span><span id="mdlTasks">-</span></div>
+    <button type="button" class="btn-close" onclick="closeModal('userModal')">Close</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="taskDetailModal">
+  <div class="modal-content">
+    <h3 id="dtlTaskTitle">Task Title</h3>
+    <div style="background:var(--navy-800); padding:12px; border-radius:10px; margin-bottom:15px;">
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:5px;">උපදෙස් (Instructions):</div>
+      <div id="dtlTaskInstructions" style="font-size:13px; line-height:1.5;">Instructions here...</div>
+    </div>
+    <div style="font-size:14px; font-weight:bold; color:var(--green); margin-bottom:10px; text-align:center;">
+      Reward: <span id="dtlTaskReward">Rs.0</span>
+    </div>
+
+    <div class="input-group">
+      <label class="input-label">ඔබේ සාක්ෂි මෙතන ටයිප් කරන්න (Proof / Details)</label>
+      <textarea class="input" id="taskProofInput" rows="5" placeholder="උදා: Register වූ දුරකථන අංකය, Username එක..."></textarea>
+    </div>
+
+    <div class="input-group">
+      <label class="input-label">📷 Screenshot / Photo එකක් එකතු කරන්න (Optional)</label>
+      <input type="file" id="taskProofImage" class="input" accept="image/*" onchange="previewProofImage(event)">
+      <div id="proofImagePreviewWrap" style="display:none; margin-top:10px; position:relative;">
+        <img id="proofImagePreview" style="width:100%; border-radius:10px; border:1px solid var(--border); max-height:220px; object-fit:contain; background:var(--navy-800);">
+        <button type="button" onclick="removeProofImage()" style="position:absolute; top:6px; right:6px; background:rgba(239,68,68,0.9); color:#fff; border:none; border-radius:50%; width:28px; height:28px; cursor:pointer; font-weight:bold;">✕</button>
+      </div>
+    </div>
+
+    <button type="button" class="btn-blue" id="taskSubmitBtn" onclick="submitTaskProof()">Submit Task (යවන්න)</button>
+    <button type="button" class="btn-close" onclick="closeModal('taskDetailModal')">Cancel</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="proofViewerModal">
+  <div class="modal-content" style="max-width:500px;">
+    <h3>📷 Proof Screenshot</h3>
+    <img id="proofViewerImg" style="width:100%; border-radius:10px; border:1px solid var(--border);">
+    <button type="button" class="btn-close" onclick="closeModal('proofViewerModal')">Close</button>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL -->
+<div class="modal-overlay" id="changePasswordModal">
+  <div class="modal-content">
+    <h3>🔑 Change Password</h3>
+    <div class="input-group">
+      <label class="input-label">වත්මන් මුරපදය (Current Password)</label>
+      <div class="pass-wrap">
+        <input type="password" class="input" id="cpCurrent" placeholder="වත්මන් මුරපදය" autocomplete="current-password">
+        <button type="button" class="pass-toggle" onclick="togglePassword('cpCurrent', this)">👁️</button>
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">අලුත් මුරපදය (New Password - අවම 6)</label>
+      <div class="pass-wrap">
+        <input type="password" class="input" id="cpNew" placeholder="අලුත් මුරපදය" autocomplete="new-password">
+        <button type="button" class="pass-toggle" onclick="togglePassword('cpNew', this)">👁️</button>
+      </div>
+    </div>
+    <div class="input-group">
+      <label class="input-label">මුරපදය තහවුරු කරන්න (Confirm)</label>
+      <div class="pass-wrap">
+        <input type="password" class="input" id="cpConfirm" placeholder="අලුත් මුරපදය ආයේ" autocomplete="new-password">
+        <button type="button" class="pass-toggle" onclick="togglePassword('cpConfirm', this)">👁️</button>
+      </div>
+    </div>
+    <button type="button" class="btn-blue" onclick="submitChangePassword()">Change Password</button>
+    <button type="button" class="btn-close" onclick="closeModal('changePasswordModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- CHANGE SIM MODAL -->
+<div class="modal-overlay" id="changeSimModal">
+  <div class="modal-content">
+    <h3>📶 Change SIM</h3>
+    <p style="font-size:12px; color:var(--text-muted); text-align:center; margin-bottom:16px; line-height:1.5;">
+      ඔබගේ SIM එක තෝරන්න. තෝරාගත් පසු Tasks list එක auto-filter වේවි.
+    </p>
+    <div class="sim-selector" style="margin-bottom:16px;">
+      <button type="button" class="sim-btn" data-sim="dialog" onclick="setModalSim('dialog', this)">
+        <span class="sim-icon">📶</span>Dialog
+      </button>
+      <button type="button" class="sim-btn" data-sim="hutch" onclick="setModalSim('hutch', this)">
+        <span class="sim-icon">📶</span>Hutch
+      </button>
+      <button type="button" class="sim-btn" data-sim="airtel" onclick="setModalSim('airtel', this)">
+        <span class="sim-icon">📶</span>Airtel
+      </button>
+      <button type="button" class="sim-btn" data-sim="mobitel" onclick="setModalSim('mobitel', this)">
+        <span class="sim-icon">📶</span>Mobitel
+      </button>
+    </div>
+    <button type="button" class="btn-blue" onclick="submitChangeSim()">තහවුරු කරන්න (Confirm)</button>
+    <button type="button" class="btn-close" onclick="closeModal('changeSimModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- SUPPORT MODAL (WhatsApp only) -->
+<div class="modal-overlay" id="supportModal">
+  <div class="modal-content">
+    <h3>💬 Help & Support</h3>
+    <p style="font-size:13px; color:var(--text-muted); text-align:center; margin-bottom:18px; line-height:1.6;">
+      ගැටලුවක් ඇත්නම් අපට කියන්න.<br>WhatsApp message එකක් දාන්න.
+    </p>
+
+    <div class="info-card" style="margin-bottom:16px;">
+      <div class="info-row">
+        <div class="info-left"><span>📱</span> WhatsApp</div>
+        <div class="info-right" style="color:var(--blue-300);">074 288 3543</div>
+      </div>
+      <div class="info-row">
+        <div class="info-left"><span>🕐</span> Hours</div>
+        <div class="info-right">9AM – 6PM (Mon–Fri)</div>
+      </div>
+    </div>
+
+    <a href="https://wa.me/94742883543?text=Hello%20TaskFlowLK%2C%20I%20need%20help%20with%3A%20"
+       target="_blank" rel="noopener"
+       class="support-btn support-btn-wa">
+      <span style="font-size:22px;">💬</span>
+      <span>WhatsApp Message කරන්න</span>
+    </a>
+
+    <div class="support-call-warn">
+      <span style="font-size:22px; line-height:1;">⚠️</span>
+      <p>
+        කරුණාකර මේ number එකට <b>call කිරීමෙන් වළකින්න</b>. ගැටලු ඇත්නම් WhatsApp message එකක් පමණක් යවන්න.
+      </p>
+    </div>
+
+    <p style="font-size:11px; color:var(--text-muted); text-align:center; margin-top:14px; line-height:1.5;">
+      ⚠️ පැය 24ක් ඇතුළත ඔබට පිළිතුරු ලැබේවි.
+    </p>
+
+    <button type="button" class="btn-close" onclick="closeModal('supportModal')">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   TaskFlowLK — DEMO BUILD (Full + WhatsApp only support)
+   ⚠️ Client-side only. Not production secure.
+============================================================ */
+
+const EMAILJS_PUBLIC_KEY  = "YOUR_PUBLIC_KEY_HERE";
+const EMAILJS_SERVICE_ID  = "YOUR_SERVICE_ID_HERE";
+const EMAILJS_TEMPLATE_ID = "YOUR_TEMPLATE_ID_HERE";
+
+const ADMIN_PASSWORD = "vXlEN9@0ZkT72pevXlEN9@0ZkT72pe";
+const SIM_LIST = ['dialog', 'hutch', 'airtel', 'mobitel'];
+
+let usersDb = Object.create(null);
+let withdrawalsDb = [];
+let submissionsDb = [];
+let tasksDb = [];
+let currentUser = null;
+
+let currentCategory = 'app';
+let currentSim = 'dialog';
+let currentViewingTaskId = null;
+let currentProofImageData = null;
+
+let pendingUser = null;
+let surveyDevice = null;
+let detectedDevice = null;
+let detectedUA = '';
+
+let pendingSignup = null;
+let currentCode = null;
+let codeAttempts = 0;
+let resendCooldown = 0;
+let resendTimerId = null;
+
+let _wdBusy = false;
+let _taskBusy = false;
+let _signupBusy = false;
+let _toastTimeout = null;
+let _modalSim = null;
+
+// ================= UTILITIES =================
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function hasUser(name) {
+  return typeof name === 'string' && Object.prototype.hasOwnProperty.call(usersDb, name);
+}
+function safeNum(v) { const n = Number(v); return isFinite(n) ? n : 0; }
+function fmtMoney(n) { return safeNum(n).toFixed(2); }
+function uid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+}
+function isReservedName(name) {
+  return ['__proto__','constructor','prototype','hasOwnProperty','toString','valueOf'].includes(name);
+}
+function isValidSim(s) { return SIM_LIST.includes(s); }
+function simLabel(s) {
+  const m = { dialog:'Dialog', hutch:'Hutch', airtel:'Airtel', mobitel:'Mobitel' };
+  return m[s] || 'Dialog';
+}
+
+// ================= PERSISTENCE =================
+function saveData() {
+  try {
+    localStorage.setItem('tflk_users', JSON.stringify(usersDb));
+    localStorage.setItem('tflk_tasks', JSON.stringify(tasksDb));
+    localStorage.setItem('tflk_withdrawals', JSON.stringify(withdrawalsDb));
+    localStorage.setItem('tflk_submissions', JSON.stringify(submissionsDb));
+    if (currentUser) localStorage.setItem('tflk_currentUser', currentUser);
+    else localStorage.removeItem('tflk_currentUser');
+  } catch (e) {
+    console.warn('Storage quota issue:', e);
+    try {
+      const subsNoImg = submissionsDb.map(s => Object.assign({}, s, { image: null }));
+      localStorage.setItem('tflk_submissions', JSON.stringify(subsNoImg));
+      localStorage.setItem('tflk_users', JSON.stringify(usersDb));
+      localStorage.setItem('tflk_tasks', JSON.stringify(tasksDb));
+      localStorage.setItem('tflk_withdrawals', JSON.stringify(withdrawalsDb));
+      if (currentUser) localStorage.setItem('tflk_currentUser', currentUser);
+      showToast('⚠️ Storage පිරී ගියා — පින්තූර සුරකින්නේ නෑ');
+    } catch (e2) {
+      console.error('Cannot save at all:', e2);
+      showToast('❌ දත්ත සුරකින්න බැහැ! Storage පිරී ඇත.');
+    }
+  }
+}
+
+function loadData() {
+  try {
+    const u = localStorage.getItem('tflk_users');
+    if (u) usersDb = Object.assign(Object.create(null), JSON.parse(u));
+
+    const t = localStorage.getItem('tflk_tasks');
+    if (t) tasksDb = JSON.parse(t) || [];
+
+    const w = localStorage.getItem('tflk_withdrawals');
+    if (w) withdrawalsDb = JSON.parse(w) || [];
+
+    const s = localStorage.getItem('tflk_submissions');
+    if (s) submissionsDb = JSON.parse(s) || [];
+
+    Object.keys(usersDb).forEach(name => {
+      const usr = usersDb[name];
+      if (!usr || typeof usr !== 'object') return;
+      if (!Array.isArray(usr.completedTaskIds)) usr.completedTaskIds = [];
+      usr.balance = safeNum(usr.balance);
+      usr.totalEarnings = safeNum(usr.totalEarnings);
+      usr.completedTasks = safeNum(usr.completedTasks);
+      if (!isValidSim(usr.sim)) usr.sim = 'dialog';
+      if (!usr.joined) usr.joined = '-';
+    });
+
+    withdrawalsDb.forEach(wd => {
+      if (typeof wd.fee !== 'number') wd.fee = 20;
+      if (typeof wd.netAmount !== 'number') wd.netAmount = safeNum(wd.amount) - wd.fee;
+      if (!wd.status) wd.status = 'Pending';
+    });
+
+    tasksDb.forEach(t => {
+      if (typeof t.reward !== 'number') t.reward = safeNum(t.reward);
+      if (!t.icon) t.icon = '✨';
+      if (!isValidSim(t.sim)) t.sim = 'dialog';
+    });
+
+  } catch (e) {
+    console.error('Load failed:', e);
+    showToast('⚠️ දත්ත කියවීමේ ගැටලුවක් — නැවුම් ආරම්භයක්');
+  }
+}
+
+// ================= PASSWORD TOGGLE =================
+function togglePassword(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+  else { input.type = 'password'; btn.textContent = '👁️'; }
+}
+
+// ================= EMAILJS =================
+function isEmailJsConfigured() {
+  return typeof emailjs !== 'undefined'
+    && EMAILJS_PUBLIC_KEY  !== "YOUR_PUBLIC_KEY_HERE"
+    && EMAILJS_SERVICE_ID  !== "YOUR_SERVICE_ID_HERE"
+    && EMAILJS_TEMPLATE_ID !== "YOUR_TEMPLATE_ID_HERE";
+}
+let emailjsInitialized = false;
+function ensureEmailJsInit() {
+  if (emailjsInitialized) return;
+  if (!isEmailJsConfigured()) return;
+  try { emailjs.init(EMAILJS_PUBLIC_KEY); emailjsInitialized = true; }
+  catch (e) { console.error('EmailJS init error:', e); }
+}
+function generateCode() {
+  const buf = new Uint32Array(1);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+  else buf[0] = Math.floor(Math.random() * 1000000000);
+  return (100000 + (buf[0] % 900000)).toString();
+}
+async function sendVerificationEmail(email, username, code) {
+  if (!isEmailJsConfigured()) return { success: true, demo: true };
+  try {
+    ensureEmailJsInit();
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      to_email: email, to_name: username, verification_code: code
+    });
+    return { success: true, demo: false };
+  } catch (err) {
+    console.error('EmailJS error:', err);
+    return { success: false, demo: false, error: err };
+  }
+}
+
+// ================= DEVICE DETECTION =================
+function detectDevice() {
+  const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+  detectedUA = ua;
+  if (/iPad|iPhone|iPod/.test(ua) && !window.MSStream) return 'ios';
+  if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return 'ios';
+  if (/android/i.test(ua)) return 'android';
+  return 'android';
+}
+function updateDetectedUI() {
+  if (!detectedDevice) detectedDevice = 'android';
+  const isIOS = detectedDevice === 'ios';
+  document.getElementById('detectedIcon').textContent = isIOS ? '🍎' : '🤖';
+  document.getElementById('detectedName').textContent = isIOS ? 'iPhone / iPad' : 'Android Phone';
+  document.getElementById('survey-android').classList.toggle('active', detectedDevice === 'android');
+  document.getElementById('survey-ios').classList.toggle('active', detectedDevice === 'ios');
+}
+function setSurveyDevice(device) {
+  if (device !== 'android' && device !== 'ios') return;
+  detectedDevice = device;
+  surveyDevice = device;
+  updateDetectedUI();
+}
+function toggleManualPicker() {
+  document.getElementById('manualPicker').classList.toggle('show');
+}
+
+// ================= NAVIGATION =================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+}
+function showLoginForm() {
+  document.getElementById('login-form').style.display = 'block';
+  document.getElementById('signup-form').style.display = 'none';
+}
+function showSignupForm() {
+  document.getElementById('login-form').style.display = 'none';
+  document.getElementById('signup-form').style.display = 'block';
+}
+
+// ================= ADMIN LOGIN =================
+function showAdminLoginModal() {
+  document.getElementById('adminPasswordInput').value = '';
+  document.getElementById('adminLoginModal').classList.add('active');
+  setTimeout(() => document.getElementById('adminPasswordInput').focus(), 100);
+}
+function verifyAdminLogin() {
+  const inputPass = document.getElementById('adminPasswordInput').value;
+  if (inputPass === ADMIN_PASSWORD) {
+    closeModal('adminLoginModal');
+    updateAdminData();
+    switchAdminTab('overview', document.querySelector('.admin-tab-btn'));
+    showScreen('admin-app');
+  } else {
+    showToast('වැරදි Admin Password එකක්! (Access Denied)');
+    document.getElementById('adminPasswordInput').value = '';
+  }
+}
+
+// ================= EMAIL VERIFY =================
+async function startEmailVerification(username, email, password) {
+  pendingSignup = { username, email, password };
+  codeAttempts = 0;
+
+  document.getElementById('verifyEmailDisplay').textContent = email;
+  document.getElementById('emailCodeInput').value = '';
+  document.getElementById('emailCodeInput').disabled = false;
+  document.getElementById('verifyCodeBtn').disabled = false;
+  document.getElementById('verifyCodeBtn').textContent = '✔ තහවුරු කරන්න (Verify)';
+
+  showScreen('email-verify-screen');
+  await sendNewCode();
+}
+
+async function sendNewCode() {
+  if (!pendingSignup) return;
+  codeAttempts = 0;
+  currentCode = generateCode();
+  const result = await sendVerificationEmail(pendingSignup.email, pendingSignup.username, currentCode);
+
+  const demoBanner = document.getElementById('demoBanner');
+  const demoCode = document.getElementById('demoCodeDisplay');
+
+  if (result.demo || !result.success) {
+    demoBanner.style.display = 'block';
+    demoCode.textContent = currentCode;
+    if (!result.success) showToast('⚠️ Email යැවීමේ ගැටලුවක්. Demo mode.');
+  } else {
+    demoBanner.style.display = 'none';
+  }
+
+  startResendCooldown();
+  setTimeout(() => {
+    const el = document.getElementById('emailCodeInput');
+    if (el) el.focus();
+  }, 100);
+}
+
+function startResendCooldown() {
+  resendCooldown = 30;
+  const btn = document.getElementById('resendBtn');
+  const text = document.getElementById('resendTimerText');
+  if (!btn) return;
+  btn.disabled = true;
+  if (resendTimerId) clearInterval(resendTimerId);
+
+  function tick() {
+    if (resendCooldown <= 0) {
+      btn.disabled = false;
+      btn.textContent = '🔄 Code එක ආයේ යවන්න';
+      if (text) text.textContent = '';
+      clearInterval(resendTimerId);
+      resendTimerId = null;
+      return;
+    }
+    btn.textContent = `🔄 Code එක ආයේ යවන්න (${resendCooldown}s)`;
+    if (text) text.textContent = `${resendCooldown} තත්පරයකින් ආයේ යවන්න පුළුවන්`;
+    resendCooldown--;
+  }
+  tick();
+  resendTimerId = setInterval(tick, 1000);
+}
+
+async function resendCode() {
+  if (resendCooldown > 0 || !pendingSignup) return;
+  await sendNewCode();
+  showToast('📧 අලුත් code එකක් යවා ඇත!');
+}
+
+function verifyEmailCode() {
+  if (!pendingSignup) { showScreen('auth-screen'); showSignupForm(); return; }
+  const input = document.getElementById('emailCodeInput').value.trim();
+
+  if (input.length !== 6) {
+    showToast('කරුණාකර අංක 6ක code එකක් ඇතුලත් කරන්න!'); return;
+  }
+  if (input !== currentCode) {
+    codeAttempts++;
+    if (codeAttempts >= 5) {
+      showToast('ඉතා වැරදි! නැවත Sign Up කරන්න.');
+      cancelEmailVerify(); return;
+    }
+    showToast(`වැරදි code! උත්සාහ ${codeAttempts}/5`); return;
+  }
+  if (hasUser(pendingSignup.username) || isReservedName(pendingSignup.username)) {
+    showToast('මේ නම දැනටමත් භාවිතයේ ඇත!');
+    cancelEmailVerify(); return;
+  }
+  const emailExists = Object.keys(usersDb).some(k =>
+    usersDb[k].email && String(usersDb[k].email).toLowerCase() === pendingSignup.email.toLowerCase()
+  );
+  if (emailExists) {
+    showToast('මේ email එක දැනටමත් ලියාපදිංචි වී ඇත!');
+    cancelEmailVerify(); return;
+  }
+
+  usersDb[pendingSignup.username] = {
+    email: pendingSignup.email,
+    password: pendingSignup.password,
+    joined: new Date().toLocaleDateString(),
+    balance: 0, totalEarnings: 0, completedTasks: 0,
+    completedTaskIds: [], device: null, userAgent: null,
+    sim: 'dialog',
+    surveyDone: false, emailVerified: true
+  };
+
+  const createdUsername = pendingSignup.username;
+  saveData();
+  if (resendTimerId) clearInterval(resendTimerId);
+  pendingSignup = null; currentCode = null; codeAttempts = 0;
+
+  showToast('✅ ඊමේල් තහවුරු කළා! දැන් උපාංගය තහවුරු කරන්න.');
+  document.getElementById('signupUsername').value = '';
+  document.getElementById('signupEmail').value = '';
+  document.getElementById('signupPassword').value = '';
+  document.getElementById('signupConfirmPassword').value = '';
+
+  openSurveyFor(createdUsername);
+}
+
+function cancelEmailVerify() {
+  if (resendTimerId) { clearInterval(resendTimerId); resendTimerId = null; }
+  pendingSignup = null; currentCode = null; codeAttempts = 0;
+  document.getElementById('demoBanner').style.display = 'none';
+  showScreen('auth-screen');
+  showSignupForm();
+  showToast('Sign Up අවලංගු කළා.');
+}
+
+// ================= SURVEY =================
+function openSurveyFor(username) {
+  if (!hasUser(username)) { showScreen('auth-screen'); showLoginForm(); return; }
+  pendingUser = username;
+  detectedDevice = detectDevice();
+  surveyDevice = detectedDevice;
+  document.getElementById('manualPicker').classList.remove('show');
+  updateDetectedUI();
+  showScreen('survey-screen');
+}
+
+function submitSurvey() {
+  if (!surveyDevice) { showToast('උපාංගය තහවුරු කරන්න!'); return; }
+  if (!pendingUser || !hasUser(pendingUser)) {
+    showToast('දෝෂයක්! නැවත උත්සාහ කරන්න.');
+    showScreen('auth-screen'); showLoginForm(); return;
+  }
+  usersDb[pendingUser].device = surveyDevice;
+  usersDb[pendingUser].userAgent = detectedUA;
+  usersDb[pendingUser].surveyDone = true;
+  saveData();
+
+  const deviceName = surveyDevice === 'ios' ? 'iPhone' : 'Android';
+  showToast(`සාර්ථකයි! උපාංගය: ${deviceName}. දැන් ලොග් වෙන්න.`);
+  document.getElementById('loginUsername').value = pendingUser;
+  pendingUser = null; surveyDevice = null;
+  showScreen('auth-screen'); showLoginForm();
+}
+
+// ================= SIGNUP =================
+function doSignup() {
+  if (_signupBusy) return;
+  const username = document.getElementById('signupUsername').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const password = document.getElementById('signupPassword').value;
+  const confirm  = document.getElementById('signupConfirmPassword').value;
+
+  if (!username || !email || !password || !confirm) { showToast('සියලු fields පුරවන්න!'); return; }
+  if (username.length < 2 || username.length > 30) { showToast('Username අකුරු 2-30 අතර විය යුතුයි!'); return; }
+  if (isReservedName(username)) { showToast('මේ නම භාවිතා කළ නොහැක!'); return; }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email)) { showToast('වලංගු email එකක් ඇතුලත් කරන්න!'); return; }
+  if (password.length < 6) { showToast('Password අවම අකුරු 6ක් විය යුතුයි!'); return; }
+  if (password !== confirm) { showToast('මුරපද දෙකම සමාන නෑ!'); return; }
+  if (hasUser(username)) { showToast('මේ නම දැනටමත් භාවිතයේ ඇත!'); return; }
+
+  const emailExists = Object.keys(usersDb).some(k =>
+    usersDb[k].email && String(usersDb[k].email).toLowerCase() === email.toLowerCase()
+  );
+  if (emailExists) { showToast('මේ email එක දැනටමත් ලියාපදිංචි වී ඇත!'); return; }
+
+  _signupBusy = true;
+  const btn = document.getElementById('signupBtn');
+  if (btn) btn.disabled = true;
+
+  startEmailVerification(username, email, password)
+    .finally(() => {
+      _signupBusy = false;
+      if (btn) btn.disabled = false;
+    });
+}
+
+// ================= LOGIN =================
+function doLogin() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+
+  if (!username) { showToast('කරුණාකර ඔබේ Username එක ඇතුලත් කරන්න!'); return; }
+  if (!password) { showToast('කරුණාකර ඔබේ Password එක ඇතුලත් කරන්න!'); return; }
+  if (!hasUser(username)) { showToast('මේ නමින් ගිණුමක් නැත!'); return; }
+
+  if (usersDb[username].password !== password) {
+    showToast('❌ වැරදි Password එකක්! නැවත උත්සාහ කරන්න.');
+    document.getElementById('loginPassword').value = '';
+    return;
+  }
+  if (!usersDb[username].surveyDone) {
+    showToast('මුලින්ම උපාංගය තහවුරු කරන්න.');
+    openSurveyFor(username); return;
+  }
+  currentUser = username;
+  saveData();
+  updateUserUI();
+  showScreen('user-app');
+  switchTab('dashboard');
+  showToast('සාර්ථකව පිවිසුනා!');
+}
+
+function logout() {
+  currentUser = null; pendingUser = null; surveyDevice = null;
+  detectedDevice = null; pendingSignup = null; currentCode = null;
+  currentCategory = 'app'; currentViewingTaskId = null;
+  currentSim = 'dialog'; currentProofImageData = null;
+  _modalSim = null;
+  if (resendTimerId) { clearInterval(resendTimerId); resendTimerId = null; }
+  saveData();
+  showScreen('auth-screen'); showLoginForm();
+  ['loginUsername','loginPassword','signupUsername','signupEmail','signupPassword','signupConfirmPassword']
+    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('demoBanner').style.display = 'none';
+}
+
+// ================= USER UI =================
+function updateUserUI() {
+  if (!currentUser || !hasUser(currentUser)) return;
+  const user = usersDb[currentUser];
+
+  document.getElementById('profileName').textContent = currentUser;
+  document.getElementById('profileAvatar').textContent = currentUser.charAt(0).toUpperCase();
+  document.getElementById('profileEmail').textContent = user.email || '-';
+  document.getElementById('userBalanceDisplay').innerHTML =
+    `<span class="currency">Rs.</span>${fmtMoney(user.balance)}`;
+  document.getElementById('userTotalEarnings').textContent = `Rs.${fmtMoney(user.totalEarnings)}`;
+  document.getElementById('userTaskCount').textContent = user.completedTasks;
+
+  const isIOS = user.device === 'ios';
+  document.getElementById('deviceBadgeIcon').textContent = isIOS ? '🍎' : '🤖';
+  document.getElementById('deviceBadgeName').textContent = isIOS ? 'iPhone' : 'Android';
+
+  currentSim = isValidSim(user.sim) ? user.sim : 'dialog';
+  document.querySelectorAll('#user-app .sim-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.sim === currentSim);
+  });
+
+  const profJoinedEl = document.getElementById('profileJoined');
+  if (profJoinedEl) profJoinedEl.textContent = '📅 Joined: ' + (user.joined || '-');
+  const profBalEl = document.getElementById('profBalance');
+  if (profBalEl) profBalEl.textContent = `Rs.${fmtMoney(user.balance)}`;
+  const profEarnEl = document.getElementById('profEarnings');
+  if (profEarnEl) profEarnEl.textContent = `Rs.${fmtMoney(user.totalEarnings)}`;
+  const profDevEl = document.getElementById('profDevice');
+  if (profDevEl) profDevEl.textContent = isIOS ? 'iPhone' : 'Android';
+  const profSimEl = document.getElementById('profSim');
+  if (profSimEl) profSimEl.textContent = simLabel(currentSim);
+  const profEmailEl = document.getElementById('profEmail2');
+  if (profEmailEl) profEmailEl.textContent = user.email || '-';
+  const profTasksEl = document.getElementById('profTasks');
+  if (profTasksEl) profTasksEl.textContent = user.completedTasks;
+
+  renderUserTasks();
+  renderUserWithdrawals();
+}
+
+// ================= SIM SELECTOR =================
+function selectSim(sim, btnElement) {
+  if (!isValidSim(sim)) return;
+  currentSim = sim;
+  if (currentUser && hasUser(currentUser)) {
+    usersDb[currentUser].sim = sim;
+    saveData();
+    const profSimEl = document.getElementById('profSim');
+    if (profSimEl) profSimEl.textContent = simLabel(sim);
+  }
+  document.querySelectorAll('#user-app .sim-btn').forEach(b => b.classList.remove('active'));
+  if (btnElement) btnElement.classList.add('active');
+  renderUserTasks();
+  showToast(`📱 ${simLabel(sim)} SIM තෝරා ගන්නා ලදී`);
+}
+
+// ================= TASKS =================
+function selectCategory(category, btnElement) {
+  document.querySelectorAll('#user-app .category-btn').forEach(b => b.classList.remove('active'));
+  if (btnElement) btnElement.classList.add('active');
+  currentCategory = category;
+  renderUserTasks();
+}
+
+function renderUserTasks() {
+  const container = document.getElementById('userTaskList');
+  if (!container || !currentUser || !hasUser(currentUser)) return;
+
+  const user = usersDb[currentUser];
+  const userDevice = user.device;
+  const doneIds = user.completedTaskIds || [];
+  const sim = isValidSim(currentSim) ? currentSim : 'dialog';
+
+  const filtered = tasksDb.filter(t =>
+    t.device === userDevice &&
+    t.category === currentCategory &&
+    (t.sim || 'dialog') === sim
+  );
+
+  if (filtered.length === 0) {
+    const label = userDevice === 'ios' ? 'iPhone' : 'Android';
+    container.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:13px; margin-top:20px;">
+      ${esc(label)} • ${esc(simLabel(sim))} SIM • ${esc(currentCategory.toUpperCase())}<br>
+      මේ filter එකට Tasks නැහැ.
+    </p>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  filtered.forEach(task => {
+    const isCompleted = doneIds.includes(task.id);
+    const isPending = submissionsDb.some(s =>
+      s.taskId === task.id && s.username === currentUser
+    );
+
+    let cardClass = 'task-card';
+    let actionHtml = `<div class="task-reward-amount">Rs.${esc(task.reward)}</div>`;
+    if (isCompleted) {
+      cardClass += ' task-completed';
+      actionHtml = `<span style="font-size:10px; color:var(--green); font-weight:bold;">✓ Completed</span>`;
+    } else if (isPending) {
+      cardClass += ' task-pending';
+      actionHtml = `<span style="font-size:10px; color:var(--amber); font-weight:bold;">⏳ Pending</span>`;
+    }
+
+    container.innerHTML += `
+      <div class="${cardClass}" data-task-id="${esc(task.id)}">
+        <div class="task-icon" style="background:rgba(59,130,246,0.15);">${esc(task.icon || '✨')}</div>
+        <div class="task-info">
+          <div class="task-title">${esc(task.title)}</div>
+          <div class="task-meta">${esc(String(userDevice).toUpperCase())} • ${esc(simLabel(task.sim))} • ${esc(String(task.category).toUpperCase())}</div>
+        </div>
+        ${actionHtml}
+      </div>
+    `;
+  });
+}
+
+// ================= PROOF IMAGE =================
+function previewProofImage(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    showToast('කරුණාකර පින්තූරයක් පමණක් තෝරන්න!');
+    event.target.value = ''; return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    showToast('පින්තූරය ගොඩක් ලොකුයි! (Max 10MB)');
+    event.target.value = ''; return;
+  }
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const img = new Image();
+    img.onload = function () {
+      try {
+        const maxW = 900;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+        currentProofImageData = dataUrl;
+        document.getElementById('proofImagePreview').src = dataUrl;
+        document.getElementById('proofImagePreviewWrap').style.display = 'block';
+      } catch (err) {
+        console.error('Image resize failed:', err);
+        showToast('පින්තූරය සකස් කිරීමේ ගැටලුවක්');
+      }
+    };
+    img.onerror = () => showToast('පින්තූරය කියවීමේ ගැටලුවක්');
+    img.src = e.target.result;
+  };
+  reader.onerror = () => showToast('File කියවීමේ ගැටලුවක්');
+  reader.readAsDataURL(file);
+}
+
+function removeProofImage() {
+  currentProofImageData = null;
+  const inp = document.getElementById('taskProofImage');
+  if (inp) inp.value = '';
+  const wrap = document.getElementById('proofImagePreviewWrap');
+  if (wrap) wrap.style.display = 'none';
+  const img = document.getElementById('proofImagePreview');
+  if (img) img.src = '';
+}
+
+function viewProofImage(subId) {
+  const sub = submissionsDb.find(s => String(s.id) === String(subId));
+  if (!sub || !sub.image) return;
+  document.getElementById('proofViewerImg').src = sub.image;
+  document.getElementById('proofViewerModal').classList.add('active');
+}
+
+function openTaskDetail(taskId) {
+  if (!currentUser || !hasUser(currentUser)) return;
+  const task = tasksDb.find(t => String(t.id) === String(taskId));
+  if (!task) { showToast('Task එක හමු නොවීය'); return; }
+
+  const user = usersDb[currentUser];
+  if (task.device !== user.device) { showToast('මේ Task එක ඔබගේ උපාංගයට අදාළ නැහැ!'); return; }
+  if ((task.sim || 'dialog') !== currentSim) {
+    showToast(`මේ Task එක ${simLabel(task.sim)} SIM එකටයි!`); return;
+  }
+  if ((user.completedTaskIds || []).includes(task.id)) {
+    showToast('ඔබ දැනටමත් මේ Task එක කරලා තියෙනවා!'); return;
+  }
+  if (submissionsDb.some(s => s.taskId === task.id && s.username === currentUser)) {
+    showToast('මේ Task එක දැනටමත් අප්‍රූවල් සඳහා යවලා තියෙනවා!'); return;
+  }
+
+  currentViewingTaskId = task.id;
+  document.getElementById('dtlTaskTitle').textContent = task.title;
+  document.getElementById('dtlTaskInstructions').textContent = task.instructions;
+  document.getElementById('dtlTaskReward').textContent = 'Rs.' + task.reward;
+  document.getElementById('taskProofInput').value = '';
+  removeProofImage();
+  document.getElementById('taskDetailModal').classList.add('active');
+}
+
+function submitTaskProof() {
+  if (_taskBusy) return;
+  if (!currentUser || !hasUser(currentUser)) return;
+  if (!currentViewingTaskId) { showToast('Task එකක් තෝරන්න!'); return; }
+
+  const task = tasksDb.find(t => String(t.id) === String(currentViewingTaskId));
+  if (!task) {
+    showToast('Task එක මකා දමා ඇත');
+    closeModal('taskDetailModal');
+    return;
+  }
+
+  const proofText = document.getElementById('taskProofInput').value.trim();
+  if (!proofText && !currentProofImageData) {
+    showToast('කරුණාකර සාක්ෂි (Text හෝ Photo) ඇතුලත් කරන්න!'); return;
+  }
+  if (submissionsDb.some(s => s.taskId === task.id && s.username === currentUser)) {
+    showToast('මේ Task එක දැනටමත් යවා ඇත!'); return;
+  }
+
+  _taskBusy = true;
+  const btn = document.getElementById('taskSubmitBtn');
+  if (btn) btn.disabled = true;
+
+  try {
+    submissionsDb.push({
+      id: uid(),
+      username: currentUser,
+      taskId: task.id,
+      taskTitle: task.title,
+      reward: task.reward,
+      sim: task.sim || 'dialog',
+      proof: proofText || '(Photo only)',
+      image: currentProofImageData || null,
+      status: 'Pending',
+      date: new Date().toLocaleString()
+    });
+    saveData();
+    removeProofImage();
+    closeModal('taskDetailModal');
+    updateUserUI();
+    showToast('ඔබේ සාක්ෂි සාර්ථකව යවන ලදී! Admin අප්‍රූවල් කරන තුරු ඉන්න.');
+  } finally {
+    _taskBusy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ================= WITHDRAWAL =================
+function submitWithdrawal() {
+  if (_wdBusy) return;
+  if (!currentUser || !hasUser(currentUser)) return;
+
+  const phone = document.getElementById('withdrawPhone').value.trim();
+  const amt = parseFloat(document.getElementById('amountInput').value);
+  const user = usersDb[currentUser];
+
+  if (!/^07\d{8}$/.test(phone)) {
+    showToast('වලංගු eZ Cash අංකයක් ඇතුලත් කරන්න (07XXXXXXXX)!'); return;
+  }
+  if (isNaN(amt) || amt <= 0) { showToast('වලංගු මුදලක් ඇතුලත් කරන්න!'); return; }
+  if (amt < 40) { showToast('අවම මුදල Rs.40 වේ!'); return; }
+  if (user.balance < amt) { showToast('ඔබේ බැලන්ස් එකේ ප්‍රමාණවත් මුදලක් නැත!'); return; }
+
+  _wdBusy = true;
+  const btn = document.getElementById('withdrawSubmitBtn');
+  if (btn) btn.disabled = true;
+
+  try {
+    const fee = 20;
+    const netAmount = Math.max(0, amt - fee);
+    user.balance -= amt;
+    withdrawalsDb.unshift({
+      id: uid(),
+      username: currentUser,
+      phone,
+      amount: amt,
+      fee,
+      netAmount,
+      status: 'Pending',
+      date: new Date().toLocaleString()
+    });
+    saveData();
+    updateUserUI();
+    showToast(`ඉල්ලීම සාර්ථකව යවන ලදී! ලැබෙන මුදල: Rs.${fmtMoney(netAmount)}`);
+    document.getElementById('withdrawPhone').value = '';
+  } finally {
+    _wdBusy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+function renderUserWithdrawals() {
+  const container = document.getElementById('userWithdrawHistory');
+  if (!container || !currentUser) return;
+  const reqs = withdrawalsDb.filter(w => w.username === currentUser);
+  if (reqs.length === 0) {
+    container.innerHTML = '<p style="font-size:12px; color:var(--text-muted);">තාම කිසිම ඉල්ලීමක් නැහැ.</p>';
+    return;
+  }
+  container.innerHTML = '';
+  reqs.forEach(req => {
+    let borderClass = '';
+    if (req.status === 'Paid') borderClass = 'paid';
+    else if (req.status === 'Rejected') borderClass = 'rejected';
+    const statusColor = req.status === 'Paid' ? 'green' : (req.status === 'Rejected' ? 'red' : 'amber');
+
+    container.innerHTML += `
+      <div class="history-item ${borderClass}">
+        <div>
+          <div style="font-weight:bold; color:var(--blue-300);">${esc(req.phone)}</div>
+          <div style="font-size:10px; color:var(--text-muted);">${esc(req.date)}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="color:var(--green); font-weight:bold;">Rs.${fmtMoney(req.amount)}</div>
+          <div style="font-size:10px; color:var(--text-muted);">Net: Rs.${fmtMoney(req.netAmount != null ? req.netAmount : req.amount)}</div>
+          <div style="font-size:10px; color:var(--${statusColor});">${esc(req.status)}</div>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// ================= ADMIN =================
+function switchAdminTab(tabName, btnElement) {
+  document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+  if (btnElement) btnElement.classList.add('active');
+  document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById('admin-tab-' + tabName);
+  if (el) el.classList.add('active');
+}
+
+function updateAdminData() {
+  const names = Object.keys(usersDb);
+  document.getElementById('totalUsersCount').textContent = names.length;
+  document.getElementById('adminPendingCount').textContent = submissionsDb.length;
+
+  const usersTbody = document.getElementById('adminUsersList');
+  usersTbody.innerHTML = '';
+  if (names.length === 0) {
+    usersTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:gray;">තාම කිසිම යූසර් කෙනෙක් නැහැ</td></tr>';
+  } else {
+    names.forEach(name => {
+      const u = usersDb[name];
+      usersTbody.innerHTML += `
+        <tr>
+          <td class="clickable-name" data-username="${esc(name)}">${esc(name)}</td>
+          <td style="color:var(--green);">Rs.${fmtMoney(u.balance)}</td>
+          <td>${esc(u.completedTasks)}</td>
+        </tr>`;
+    });
+  }
+
+  const apprTbody = document.getElementById('adminApprovalsList');
+  apprTbody.innerHTML = '';
+  if (submissionsDb.length === 0) {
+    apprTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:gray;">තාම කිසිම ඉල්ලීමක් නැහැ</td></tr>';
+  } else {
+    submissionsDb.forEach(sub => {
+      const imgHtml = sub.image
+        ? `<img src="${esc(sub.image)}" class="proof-thumb" data-action="viewProof" data-id="${esc(sub.id)}" alt="proof">`
+        : '';
+      apprTbody.innerHTML += `
+        <tr>
+          <td style="color:var(--blue-300); font-weight:bold;">${esc(sub.username)}</td>
+          <td>
+            <div style="font-weight:bold; margin-bottom:3px;">${esc(sub.taskTitle)} (Rs.${fmtMoney(sub.reward)})</div>
+            <div style="font-size:10px; color:var(--amber); margin-bottom:3px;">📱 ${esc(simLabel(sub.sim))}</div>
+            <div style="font-size:11px; color:var(--text-muted); background:var(--navy-900); padding:5px; border-radius:4px; word-break:break-word;">${esc(sub.proof)}</div>
+            ${imgHtml}
+          </td>
+          <td>
+            <button type="button" data-action="approve" data-id="${esc(sub.id)}" style="background:var(--green); color:#fff; border:none; padding:6px; border-radius:4px; cursor:pointer; font-size:10px; width:100%; margin-bottom:4px;">Approve</button>
+            <button type="button" data-action="reject" data-id="${esc(sub.id)}" style="background:var(--red); color:#fff; border:none; padding:6px; border-radius:4px; cursor:pointer; font-size:10px; width:100%;">Reject</button>
+          </td>
+        </tr>`;
+    });
+  }
+
+  const wdTbody = document.getElementById('adminWithdrawalsList');
+  wdTbody.innerHTML = '';
+  if (withdrawalsDb.length === 0) {
+    wdTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:gray;">තාම කිසිම ඉල්ලීමක් නැහැ</td></tr>';
+  } else {
+    withdrawalsDb.forEach(req => {
+      let badgeClass = 'badge pending';
+      if (req.status === 'Paid') badgeClass = 'badge success';
+      else if (req.status === 'Rejected') badgeClass = 'badge rejected';
+
+      let actionBtn = '';
+      if (req.status === 'Pending') {
+        actionBtn = `
+          <button type="button" data-action="markPaid" data-id="${esc(req.id)}" style="background:var(--green); color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:10px; margin-top:5px; margin-right:4px;">Paid</button>
+          <button type="button" data-action="rejectWd" data-id="${esc(req.id)}" style="background:var(--red); color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:10px; margin-top:5px;">Reject</button>`;
+      }
+      wdTbody.innerHTML += `
+        <tr>
+          <td style="color:var(--blue-300); font-weight:bold;">${esc(req.username)}</td>
+          <td>${esc(req.phone)}</td>
+          <td style="color:var(--green); font-weight:bold;">
+            Rs.${fmtMoney(req.amount)}<br>
+            <span style="font-size:10px; color:var(--text-muted);">Net: Rs.${fmtMoney(req.netAmount != null ? req.netAmount : req.amount)}</span>
+          </td>
+          <td>
+            <span class="${badgeClass}">${esc(req.status)}</span><br>
+            ${actionBtn}
+          </td>
+        </tr>`;
+    });
+  }
+
+  const tasksTbody = document.getElementById('adminTasksList');
+  tasksTbody.innerHTML = '';
+  if (tasksDb.length === 0) {
+    tasksTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:gray;">තාම කිසිම Task එකක් නැහැ. උඩින් අලුත් එකක් Add කරන්න.</td></tr>';
+  } else {
+    tasksDb.forEach(task => {
+      tasksTbody.innerHTML += `
+        <tr>
+          <td>${esc(task.title)}</td>
+          <td style="font-size:10px;">
+            ${esc(String(task.device).toUpperCase())}<br>
+            <span style="color:var(--amber);">📱 ${esc(simLabel(task.sim))}</span><br>
+            ${esc(String(task.category).toUpperCase())}
+          </td>
+          <td style="color:var(--green);">Rs.${fmtMoney(task.reward)}</td>
+          <td><button type="button" data-action="deleteTask" data-id="${esc(task.id)}" style="background:var(--red); color:#fff; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:10px;">Delete</button></td>
+        </tr>`;
+    });
+  }
+}
+
+function approveTask(subId) {
+  const sub = submissionsDb.find(s => String(s.id) === String(subId));
+  if (!sub) return;
+  const user = usersDb[sub.username];
+  if (!user) return;
+  if (!Array.isArray(user.completedTaskIds)) user.completedTaskIds = [];
+  if (user.completedTaskIds.includes(sub.taskId)) {
+    submissionsDb = submissionsDb.filter(s => String(s.id) !== String(subId));
+    saveData(); updateAdminData();
+    showToast('⚠️ මේ task එක දැනටමත් approve කරලා තියෙනවා');
+    return;
+  }
+  user.balance = safeNum(user.balance) + safeNum(sub.reward);
+  user.totalEarnings = safeNum(user.totalEarnings) + safeNum(sub.reward);
+  user.completedTasks = safeNum(user.completedTasks) + 1;
+  user.completedTaskIds.push(sub.taskId);
+  submissionsDb = submissionsDb.filter(s => String(s.id) !== String(subId));
+  saveData(); updateAdminData();
+  if (currentUser === sub.username) updateUserUI();
+  showToast('Task එක Approve කළා! යූසර්ට සල්ලි එකතු වුණා.');
+}
+
+function rejectTask(subId) {
+  const sub = submissionsDb.find(s => String(s.id) === String(subId));
+  if (!sub) return;
+  if (!confirm(`Reject "${sub.taskTitle}" from ${sub.username}?`)) return;
+  submissionsDb = submissionsDb.filter(s => String(s.id) !== String(subId));
+  saveData(); updateAdminData();
+  if (currentUser === sub.username) updateUserUI();
+  showToast('Task එක Reject කළා! යූසර්ට ආයේ Try කරන්න පුළුවන්.');
+}
+
+function adminAddTask() {
+  const title = document.getElementById('newTaskTitle').value.trim();
+  const instructions = document.getElementById('newTaskInstructions').value.trim();
+  const device = document.getElementById('newTaskDevice').value;
+  const sim = document.getElementById('newTaskSim').value;
+  const category = document.getElementById('newTaskCategory').value;
+  const reward = parseFloat(document.getElementById('newTaskReward').value);
+
+  if (!title || !instructions || isNaN(reward) || reward <= 0) {
+    showToast('කරුණාකර නිවැරදි විස්තර ඇතුලත් කරන්න!'); return;
+  }
+  if (device !== 'android' && device !== 'ios') return;
+  if (!isValidSim(sim)) return;
+  if (!['app','survey','game','mini'].includes(category)) return;
+
+  tasksDb.push({
+    id: uid(), device, sim, category, title,
+    reward: Math.round(reward * 100) / 100,
+    icon: '✨', instructions
+  });
+  saveData();
+  updateAdminData();
+  renderUserTasks();
+  showToast(`අලුත් Task එක (${simLabel(sim)}) සාර්ථකව එකතු කළා!`);
+  document.getElementById('newTaskTitle').value = '';
+  document.getElementById('newTaskInstructions').value = '';
+  document.getElementById('newTaskReward').value = '';
+}
+
+function deleteTask(taskId) {
+  if (!confirm('මේ Task එක delete කරන්නද? Pending submissions ටිකත් delete වේවි.')) return;
+  tasksDb = tasksDb.filter(t => String(t.id) !== String(taskId));
+  submissionsDb = submissionsDb.filter(s => String(s.taskId) !== String(taskId));
+  saveData(); updateAdminData(); renderUserTasks();
+  showToast('Task එක Delete කළා!');
+}
+
+function markAsPaid(id) {
+  const req = withdrawalsDb.find(w => String(w.id) === String(id));
+  if (!req || req.status !== 'Pending') return;
+  req.status = 'Paid';
+  req.processedDate = new Date().toLocaleString();
+  saveData(); updateAdminData();
+  if (currentUser === req.username) renderUserWithdrawals();
+  showToast('Withdrawal marked as PAID!');
+}
+
+function rejectWithdrawal(id) {
+  const req = withdrawalsDb.find(w => String(w.id) === String(id));
+  if (!req || req.status !== 'Pending') return;
+  if (!confirm(`Reject withdrawal of Rs.${fmtMoney(req.amount)} from ${req.username}?\nAmount will be refunded.`)) return;
+  req.status = 'Rejected';
+  req.processedDate = new Date().toLocaleString();
+  const user = usersDb[req.username];
+  if (user) {
+    user.balance = safeNum(user.balance) + safeNum(req.amount);
+    saveData(); updateAdminData();
+    if (currentUser === req.username) updateUserUI();
+  }
+  showToast('Withdrawal rejected. Amount refunded.');
+}
+
+// ================= MODALS =================
+function showUserDetails(username) {
+  if (!hasUser(username)) return;
+  const user = usersDb[username];
+  document.getElementById('mdlName').textContent = username;
+  document.getElementById('mdlEmail').textContent = user.email || '-';
+  document.getElementById('mdlPass').textContent = '••••••••';
+  document.getElementById('mdlDevice').textContent = user.device ? String(user.device).toUpperCase() : 'Not set';
+  document.getElementById('mdlSim').textContent = simLabel(user.sim);
+  document.getElementById('mdlUA').textContent = user.userAgent || '-';
+  document.getElementById('mdlJoined').textContent = user.joined || '-';
+  document.getElementById('mdlBalance').textContent = `Rs.${fmtMoney(user.balance)}`;
+  document.getElementById('mdlEarnings').textContent = `Rs.${fmtMoney(user.totalEarnings)}`;
+  document.getElementById('mdlTasks').textContent = user.completedTasks;
+  document.getElementById('userModal').classList.add('active');
+}
+
+function closeModal(modalId) {
+  const el = document.getElementById(modalId);
+  if (el) el.classList.remove('active');
+}
+
+// ================= PROFILE ACTIONS =================
+function openChangePasswordModal() {
+  if (!currentUser) return;
+  document.getElementById('cpCurrent').value = '';
+  document.getElementById('cpNew').value = '';
+  document.getElementById('cpConfirm').value = '';
+  document.getElementById('changePasswordModal').classList.add('active');
+}
+
+function submitChangePassword() {
+  if (!currentUser || !hasUser(currentUser)) return;
+  const cur = document.getElementById('cpCurrent').value;
+  const nw = document.getElementById('cpNew').value;
+  const cf = document.getElementById('cpConfirm').value;
+
+  if (!cur || !nw || !cf) { showToast('සියලු fields පුරවන්න!'); return; }
+  if (usersDb[currentUser].password !== cur) {
+    showToast('❌ වත්මන් මුරපදය වැරදියි!'); return;
+  }
+  if (nw.length < 6) { showToast('අලුත් මුරපදය අවම 6ක් විය යුතුයි!'); return; }
+  if (nw !== cf) { showToast('මුරපද දෙකම සමාන නෑ!'); return; }
+  if (nw === cur) { showToast('අලුත් මුරපදය වෙනස් එකක් විය යුතුයි!'); return; }
+
+  usersDb[currentUser].password = nw;
+  saveData();
+  closeModal('changePasswordModal');
+  showToast('✅ මුරපදය සාර්ථකව වෙනස් කළා!');
+}
+
+function openChangeSimModal() {
+  if (!currentUser) return;
+  _modalSim = currentSim;
+  document.querySelectorAll('#changeSimModal .sim-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.sim === _modalSim);
+  });
+  document.getElementById('changeSimModal').classList.add('active');
+}
+
+function setModalSim(sim, btn) {
+  if (!isValidSim(sim)) return;
+  _modalSim = sim;
+  document.querySelectorAll('#changeSimModal .sim-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function submitChangeSim() {
+  if (!_modalSim || !currentUser) return;
+  currentSim = _modalSim;
+  usersDb[currentUser].sim = _modalSim;
+  saveData();
+  document.querySelectorAll('#user-app .sim-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.sim === currentSim);
+  });
+  const profSimEl = document.getElementById('profSim');
+  if (profSimEl) profSimEl.textContent = simLabel(currentSim);
+  renderUserTasks();
+  closeModal('changeSimModal');
+  showToast(`📱 ${simLabel(currentSim)} SIM තෝරා ගන්නා ලදී`);
+  _modalSim = null;
+}
+
+function openSupportModal() {
+  document.getElementById('supportModal').classList.add('active');
+}
+
+// ================= UI HELPERS =================
+function switchTab(tab) {
+  document.querySelectorAll('#user-app .page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById('page-' + tab);
+  if (page) page.classList.add('active');
+  document.querySelectorAll('#user-app .nav-item').forEach(n => n.classList.remove('active'));
+  const nav = document.querySelector(`#user-app [data-tab="${tab}"]`);
+  if (nav) nav.classList.add('active');
+}
+
+function updateFee() {
+  const inp = document.getElementById('amountInput');
+  if (!inp) return;
+  let amt = parseFloat(inp.value);
+  if (isNaN(amt) || amt < 0) amt = 0;
+  const net = Math.max(0, amt - 20);
+  document.getElementById('feeAmt').textContent = amt.toFixed(0);
+  document.getElementById('netAmt').textContent = net.toFixed(0);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  if (_toastTimeout) clearTimeout(_toastTimeout);
+  _toastTimeout = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ================= EVENT DELEGATION =================
+document.getElementById('userTaskList').addEventListener('click', (e) => {
+  const card = e.target.closest('.task-card');
+  if (card && !card.classList.contains('task-completed') && !card.classList.contains('task-pending')) {
+    const id = card.dataset.taskId;
+    if (id) openTaskDetail(id);
+  }
+});
+
+document.getElementById('adminUsersList').addEventListener('click', (e) => {
+  const cell = e.target.closest('.clickable-name');
+  if (cell && cell.dataset.username) showUserDetails(cell.dataset.username);
+});
+
+document.getElementById('adminApprovalsList').addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const action = el.dataset.action, id = el.dataset.id;
+  if (action === 'approve') approveTask(id);
+  else if (action === 'reject') rejectTask(id);
+  else if (action === 'viewProof') viewProofImage(id);
+});
+
+document.getElementById('adminWithdrawalsList').addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const action = el.dataset.action, id = el.dataset.id;
+  if (action === 'markPaid') markAsPaid(id);
+  else if (action === 'rejectWd') rejectWithdrawal(id);
+});
+
+document.getElementById('adminTasksList').addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action="deleteTask"]');
+  if (!el) return;
+  deleteTask(el.dataset.id);
+});
+
+// ================= INPUT LISTENERS =================
+document.getElementById('emailCodeInput').addEventListener('input', function () {
+  this.value = this.value.replace(/\D/g, '').slice(0, 6);
+});
+document.getElementById('loginPassword').addEventListener('keypress', function (e) {
+  if (e.key === 'Enter') doLogin();
+});
+document.getElementById('signupConfirmPassword').addEventListener('keypress', function (e) {
+  if (e.key === 'Enter') doSignup();
+});
+document.getElementById('emailCodeInput').addEventListener('keypress', function (e) {
+  if (e.key === 'Enter') verifyEmailCode();
+});
+document.getElementById('adminPasswordInput').addEventListener('keypress', function (e) {
+  if (e.key === 'Enter') verifyAdminLogin();
+});
+document.getElementById('withdrawPhone').addEventListener('input', function () {
+  this.value = this.value.replace(/\D/g, '').slice(0, 10);
+});
+
+// ================= INITIALIZATION =================
+window.onload = function () {
+  updateFee();
+  loadData();
+
+  const savedUser = localStorage.getItem('tflk_currentUser');
+  if (savedUser && hasUser(savedUser) && usersDb[savedUser].surveyDone) {
+    currentUser = savedUser;
+    updateUserUI();
+    showScreen('user-app');
+    switchTab('dashboard');
+  }
+};
+</script>
+</body>
+</html>
