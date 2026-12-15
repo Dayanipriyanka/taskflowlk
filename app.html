@@ -936,11 +936,21 @@ input[type="file"].input { padding:8px; font-size:12px; }
   </div>
 </div>
 
+<!-- CUSTOM CONFIRM MODAL (Fixes WebView confirm block) -->
+<div class="modal-overlay" id="customConfirmModal">
+  <div class="modal-content">
+    <h3>⚠️ තහවුරු කරන්න</h3>
+    <p id="customConfirmMsg" style="font-size:13px; color:var(--text-muted); text-align:center; margin-bottom:16px; line-height:1.6;"></p>
+    <button type="button" class="btn-red" onclick="confirmCustomYes()">ඔව්, ඉවත් කරන්න</button>
+    <button type="button" class="btn-close" onclick="closeModal('customConfirmModal')">Cancel</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 /* ============================================================
-   TaskFlowLK — FIREBASE REALTIME DB VERSION
+   TaskFlowLK — FIREBASE REALTIME DB VERSION (FIXED FULL)
 ============================================================ */
 
 const FIREBASE_CONFIG = {
@@ -997,6 +1007,7 @@ let _taskBusy = false;
 let _signupBusy = false;
 let _toastTimeout = null;
 let _modalSim = null;
+let _confirmCallback = null;
 
 // ================= UTILITIES =================
 function esc(s) {
@@ -1021,31 +1032,65 @@ function simLabel(s) {
   const m = { dialog:'Dialog', hutch:'Hutch', airtel:'Airtel', mobitel:'Mobitel' };
   return m[s] || 'Dialog';
 }
+function isValidUsername(name) {
+  if (!name) return false;
+  return /^[A-Za-z0-9_\u0D80-\u0DFF]{2,30}$/.test(name);
+}
+
+// Custom confirm helper (works inside APK WebView)
+function askConfirm(msg, cb) {
+  const msgEl = document.getElementById('customConfirmMsg');
+  if (msgEl) msgEl.textContent = msg;
+  _confirmCallback = cb;
+  document.getElementById('customConfirmModal').classList.add('active');
+}
+function confirmCustomYes() {
+  closeModal('customConfirmModal');
+  if (typeof _confirmCallback === 'function') {
+    const cb = _confirmCallback;
+    _confirmCallback = null;
+    cb();
+  }
+}
 
 // ================= PERSISTENCE =================
 function saveData() {
   if (!fbDb) { console.warn('Firebase not ready'); return; }
-  fbDb.ref('users').set(usersDb).catch(e => console.warn('users save:', e));
   fbDb.ref('tasks').set(tasksDb).catch(e => console.warn('tasks save:', e));
   fbDb.ref('withdrawals').set(withdrawalsDb).catch(e => console.warn('withdrawals save:', e));
   fbDb.ref('submissions').set(submissionsDb).catch(e => console.warn('submissions save:', e));
 }
 
+function saveUser(username) {
+  if (!fbDb || !username || !usersDb[username]) return;
+  fbDb.ref('users/' + username).set(usersDb[username]).catch(e => console.warn('user save:', e));
+}
+
 function fbToArray(val) {
   if (!val) return [];
   if (Array.isArray(val)) return val;
-  return Object.keys(val).map(k => val[k]);
+  return Object.keys(val).map(k => {
+    const item = val[k];
+    if (item && typeof item === 'object' && !item.id) item.id = k;
+    return item;
+  });
 }
 
 function loadData() {
   if (!fbDb) { console.error('Firebase not ready'); return; }
 
   fbDb.ref('users').on('value', snap => {
-    const val = snap.val();
-    usersDb = Object.create(null);
-    if (val) Object.assign(usersDb, val);
-    Object.keys(usersDb).forEach(name => {
-      const u = usersDb[name];
+    const val = snap.val() || {};
+    const preserved = {};
+    if (pendingUser && usersDb[pendingUser] && !val[pendingUser]) {
+      preserved[pendingUser] = usersDb[pendingUser];
+    }
+    if (currentUser && usersDb[currentUser] && !val[currentUser]) {
+      preserved[currentUser] = usersDb[currentUser];
+    }
+    const merged = Object.assign(Object.create(null), val, preserved);
+    Object.keys(merged).forEach(name => {
+      const u = merged[name];
       if (!u || typeof u !== 'object') return;
       if (!Array.isArray(u.completedTaskIds)) u.completedTaskIds = [];
       u.balance = safeNum(u.balance);
@@ -1054,6 +1099,7 @@ function loadData() {
       if (!isValidSim(u.sim)) u.sim = 'dialog';
       if (!u.joined) u.joined = '-';
     });
+    usersDb = merged;
     if (currentUser && hasUser(currentUser)) updateUserUI();
     if (document.getElementById('admin-app').classList.contains('active')) updateAdminData();
   });
@@ -1287,7 +1333,7 @@ function verifyEmailCode() {
     cancelEmailVerify(); return;
   }
 
-  usersDb[pendingSignup.username] = {
+  const newUser = {
     email: pendingSignup.email,
     password: pendingSignup.password,
     joined: new Date().toLocaleDateString(),
@@ -1297,8 +1343,10 @@ function verifyEmailCode() {
     surveyDone: false, emailVerified: true
   };
 
+  usersDb[pendingSignup.username] = newUser;
   const createdUsername = pendingSignup.username;
-  saveData();
+  saveUser(createdUsername);
+
   if (resendTimerId) clearInterval(resendTimerId);
   pendingSignup = null; currentCode = null; codeAttempts = 0;
 
@@ -1332,21 +1380,43 @@ function openSurveyFor(username) {
 }
 
 function submitSurvey() {
-  if (!surveyDevice) { showToast('උපාංගය තහවුරු කරන්න!'); return; }
-  if (!pendingUser || !hasUser(pendingUser)) {
-    showToast('දෝෂයක්! නැවත උත්සාහ කරන්න.');
-    showScreen('auth-screen'); showLoginForm(); return;
-  }
-  usersDb[pendingUser].device = surveyDevice;
-  usersDb[pendingUser].userAgent = detectedUA;
-  usersDb[pendingUser].surveyDone = true;
-  saveData();
+  try {
+    if (!surveyDevice) { showToast('උපාංගය තහවුරු කරන්න!'); return; }
 
-  const deviceName = surveyDevice === 'ios' ? 'iPhone' : 'Android';
-  showToast(`සාර්ථකයි! උපාංගය: ${deviceName}. දැන් ලොග් වෙන්න.`);
-  document.getElementById('loginUsername').value = pendingUser;
-  pendingUser = null; surveyDevice = null;
-  showScreen('auth-screen'); showLoginForm();
+    const targetUser = pendingUser || currentUser;
+    if (!targetUser) {
+      showToast('දෝෂයක්! නැවත Sign Up / Login කරන්න.');
+      showScreen('auth-screen'); showLoginForm(); return;
+    }
+
+    if (!usersDb[targetUser]) {
+      showToast('ගිණුම හමු නොවීය! නැවත ලොග් වෙන්න.');
+      showScreen('auth-screen'); showLoginForm(); return;
+    }
+
+    usersDb[targetUser].device = surveyDevice;
+    usersDb[targetUser].userAgent = detectedUA || navigator.userAgent || '';
+    usersDb[targetUser].surveyDone = true;
+
+    if (fbDb) {
+      fbDb.ref('users/' + targetUser).update({
+        device: surveyDevice,
+        userAgent: detectedUA || navigator.userAgent || '',
+        surveyDone: true
+      }).catch(e => console.warn('survey update:', e));
+    }
+
+    const deviceName = surveyDevice === 'ios' ? 'iPhone' : 'Android';
+    showToast(`සාර්ථකයි! උපාංගය: ${deviceName}. දැන් ලොග් වෙන්න.`);
+    const loginUserEl = document.getElementById('loginUsername');
+    if (loginUserEl) loginUserEl.value = targetUser;
+    pendingUser = null; surveyDevice = null;
+    showScreen('auth-screen'); showLoginForm();
+  } catch (err) {
+    console.error('submitSurvey error:', err);
+    showToast('❌ දෝෂයක්: ' + err.message);
+    showScreen('auth-screen'); showLoginForm();
+  }
 }
 
 // ================= SIGNUP =================
@@ -1360,6 +1430,10 @@ function doSignup() {
   if (!username || !email || !password || !confirm) { showToast('සියලු fields පුරවන්න!'); return; }
   if (username.length < 2 || username.length > 30) { showToast('Username අකුරු 2-30 අතර විය යුතුයි!'); return; }
   if (isReservedName(username)) { showToast('මේ නම භාවිතා කළ නොහැක!'); return; }
+  if (!isValidUsername(username)) {
+    showToast('Username එකට ඉංග්‍රීසි/සිංහල අකුරු, ඉලක්කම් සහ _ පමණක් දාන්න!');
+    return;
+  }
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email)) { showToast('වලංගු email එකක් ඇතුලත් කරන්න!'); return; }
   if (password.length < 6) { showToast('Password අවම අකුරු 6ක් විය යුතුයි!'); return; }
@@ -1401,7 +1475,6 @@ function doLogin() {
     openSurveyFor(username); return;
   }
   currentUser = username;
-  saveData();
   updateUserUI();
   showScreen('user-app');
   switchTab('dashboard');
@@ -1415,7 +1488,7 @@ function logout() {
   currentSim = 'dialog'; currentProofImageData = null;
   _modalSim = null;
   if (resendTimerId) { clearInterval(resendTimerId); resendTimerId = null; }
-  saveData();
+  document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
   showScreen('auth-screen'); showLoginForm();
   ['loginUsername','loginPassword','signupUsername','signupEmail','signupPassword','signupConfirmPassword']
     .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
@@ -1469,7 +1542,7 @@ function selectSim(sim, btnElement) {
   currentSim = sim;
   if (currentUser && hasUser(currentUser)) {
     usersDb[currentUser].sim = sim;
-    saveData();
+    saveUser(currentUser);
     const profSimEl = document.getElementById('profSim');
     if (profSimEl) profSimEl.textContent = simLabel(sim);
   }
@@ -1558,14 +1631,14 @@ function previewProofImage(event) {
     const img = new Image();
     img.onload = function () {
       try {
-        const maxW = 900;
+        const maxW = 500;
         let w = img.width, h = img.height;
         if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
         const canvas = document.createElement('canvas');
         canvas.width = w; canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.45);
         currentProofImageData = dataUrl;
         document.getElementById('proofImagePreview').src = dataUrl;
         document.getElementById('proofImagePreviewWrap').style.display = 'block';
@@ -1593,9 +1666,20 @@ function removeProofImage() {
 
 function viewProofImage(subId) {
   const sub = submissionsDb.find(s => String(s.id) === String(subId));
-  if (!sub || !sub.image) return;
-  document.getElementById('proofViewerImg').src = sub.image;
-  document.getElementById('proofViewerModal').classList.add('active');
+  if (!sub) return;
+  if (sub.image) {
+    document.getElementById('proofViewerImg').src = sub.image;
+    document.getElementById('proofViewerModal').classList.add('active');
+    return;
+  }
+  if (!fbDb) return;
+  showToast('📷 Photo එක load වෙනවා...');
+  fbDb.ref('proofImages/' + subId).once('value').then(snap => {
+    const imgData = snap.val();
+    if (!imgData) { showToast('Photo එකක් නෑ'); return; }
+    document.getElementById('proofViewerImg').src = imgData;
+    document.getElementById('proofViewerModal').classList.add('active');
+  }).catch(() => showToast('Photo load වුණේ නෑ'));
 }
 
 function openTaskDetail(taskId) {
@@ -1649,18 +1733,23 @@ function submitTaskProof() {
   if (btn) btn.disabled = true;
 
   try {
+    const subId = uid();
+    const hasImg = !!currentProofImageData;
     submissionsDb.push({
-      id: uid(),
+      id: subId,
       username: currentUser,
       taskId: task.id,
       taskTitle: task.title,
       reward: task.reward,
       sim: task.sim || 'dialog',
       proof: proofText || '(Photo only)',
-      image: currentProofImageData || null,
+      hasImage: hasImg,
       status: 'Pending',
       date: new Date().toLocaleString()
     });
+    if (hasImg && fbDb) {
+      fbDb.ref('proofImages/' + subId).set(currentProofImageData).catch(e => console.warn('image save:', e));
+    }
     saveData();
     removeProofImage();
     closeModal('taskDetailModal');
@@ -1706,6 +1795,7 @@ function submitWithdrawal() {
       status: 'Pending',
       date: new Date().toLocaleString()
     });
+    saveUser(currentUser);
     saveData();
     updateUserUI();
     showToast(`ඉල්ලීම සාර්ථකව යවන ලදී! ලැබෙන මුදල: Rs.${fmtMoney(netAmount)}`);
@@ -1783,8 +1873,8 @@ function updateAdminData() {
     apprTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:gray;">තාම කිසිම ඉල්ලීමක් නැහැ</td></tr>';
   } else {
     submissionsDb.forEach(sub => {
-      const imgHtml = sub.image
-        ? `<img src="${esc(sub.image)}" class="proof-thumb" data-action="viewProof" data-id="${esc(sub.id)}" alt="proof">`
+      const imgHtml = (sub.hasImage || sub.image)
+        ? `<button type="button" data-action="viewProof" data-id="${esc(sub.id)}" style="background:var(--blue-500); color:#fff; border:none; padding:6px 10px; border-radius:6px; cursor:pointer; font-size:11px; margin-top:6px;">📷 Photo බලන්න</button>`
         : '';
       apprTbody.innerHTML += `
         <tr>
@@ -1864,6 +1954,7 @@ function approveTask(subId) {
   if (!Array.isArray(user.completedTaskIds)) user.completedTaskIds = [];
   if (user.completedTaskIds.includes(sub.taskId)) {
     submissionsDb = submissionsDb.filter(s => String(s.id) !== String(subId));
+    if (fbDb) fbDb.ref('proofImages/' + subId).remove().catch(()=>{});
     saveData(); updateAdminData();
     showToast('⚠️ මේ task එක දැනටමත් approve කරලා තියෙනවා');
     return;
@@ -1873,6 +1964,8 @@ function approveTask(subId) {
   user.completedTasks = safeNum(user.completedTasks) + 1;
   user.completedTaskIds.push(sub.taskId);
   submissionsDb = submissionsDb.filter(s => String(s.id) !== String(subId));
+  if (fbDb) fbDb.ref('proofImages/' + subId).remove().catch(()=>{});
+  saveUser(sub.username);
   saveData(); updateAdminData();
   if (currentUser === sub.username) updateUserUI();
   showToast('Task එක Approve කළා! යූසර්ට සල්ලි එකතු වුණා.');
@@ -1881,11 +1974,13 @@ function approveTask(subId) {
 function rejectTask(subId) {
   const sub = submissionsDb.find(s => String(s.id) === String(subId));
   if (!sub) return;
-  if (!confirm(`Reject "${sub.taskTitle}" from ${sub.username}?`)) return;
-  submissionsDb = submissionsDb.filter(s => String(s.id) !== String(subId));
-  saveData(); updateAdminData();
-  if (currentUser === sub.username) updateUserUI();
-  showToast('Task එක Reject කළා! යූසර්ට ආයේ Try කරන්න පුළුවන්.');
+  askConfirm(`Reject "${sub.taskTitle}" from ${sub.username}?`, () => {
+    submissionsDb = submissionsDb.filter(s => String(s.id) !== String(subId));
+    if (fbDb) fbDb.ref('proofImages/' + subId).remove().catch(()=>{});
+    saveData(); updateAdminData();
+    if (currentUser === sub.username) updateUserUI();
+    showToast('Task එක Reject කළා! යූසර්ට ආයේ Try කරන්න පුළුවන්.');
+  });
 }
 
 function adminAddTask() {
@@ -1918,11 +2013,19 @@ function adminAddTask() {
 }
 
 function deleteTask(taskId) {
-  if (!confirm('මේ Task එක delete කරන්නද? Pending submissions ටිකත් delete වේවි.')) return;
-  tasksDb = tasksDb.filter(t => String(t.id) !== String(taskId));
-  submissionsDb = submissionsDb.filter(s => String(s.taskId) !== String(taskId));
-  saveData(); updateAdminData(); renderUserTasks();
-  showToast('Task එක Delete කළා!');
+  const task = tasksDb.find(t => String(t.id) === String(taskId));
+  const label = task ? task.title : 'මේ Task එක';
+  askConfirm(`${label} delete කරන්නද? Pending submissions ටිකත් delete වේවි.`, () => {
+    submissionsDb.forEach(s => {
+      if (String(s.taskId) === String(taskId) && fbDb) {
+        fbDb.ref('proofImages/' + s.id).remove().catch(()=>{});
+      }
+    });
+    tasksDb = tasksDb.filter(t => String(t.id) !== String(taskId));
+    submissionsDb = submissionsDb.filter(s => String(s.taskId) !== String(taskId));
+    saveData(); updateAdminData(); renderUserTasks();
+    showToast('Task එක Delete කළා!');
+  });
 }
 
 function markAsPaid(id) {
@@ -1938,16 +2041,18 @@ function markAsPaid(id) {
 function rejectWithdrawal(id) {
   const req = withdrawalsDb.find(w => String(w.id) === String(id));
   if (!req || req.status !== 'Pending') return;
-  if (!confirm(`Reject withdrawal of Rs.${fmtMoney(req.amount)} from ${req.username}?\nAmount will be refunded.`)) return;
-  req.status = 'Rejected';
-  req.processedDate = new Date().toLocaleString();
-  const user = usersDb[req.username];
-  if (user) {
-    user.balance = safeNum(user.balance) + safeNum(req.amount);
-    saveData(); updateAdminData();
-    if (currentUser === req.username) updateUserUI();
-  }
-  showToast('Withdrawal rejected. Amount refunded.');
+  askConfirm(`Reject withdrawal of Rs.${fmtMoney(req.amount)} from ${req.username}? Amount will be refunded.`, () => {
+    req.status = 'Rejected';
+    req.processedDate = new Date().toLocaleString();
+    const user = usersDb[req.username];
+    if (user) {
+      user.balance = safeNum(user.balance) + safeNum(req.amount);
+      saveUser(req.username);
+      saveData(); updateAdminData();
+      if (currentUser === req.username) updateUserUI();
+    }
+    showToast('Withdrawal rejected. Amount refunded.');
+  });
 }
 
 // ================= MODALS =================
@@ -1996,7 +2101,7 @@ function submitChangePassword() {
   if (nw === cur) { showToast('අලුත් මුරපදය වෙනස් එකක් විය යුතුයි!'); return; }
 
   usersDb[currentUser].password = nw;
-  saveData();
+  saveUser(currentUser);
   closeModal('changePasswordModal');
   showToast('✅ මුරපදය සාර්ථකව වෙනස් කළා!');
 }
@@ -2020,7 +2125,7 @@ function setModalSim(sim, btnElement) {
 function submitChangeSim() {
   if (!_modalSim || !currentUser) return;
   usersDb[currentUser].sim = _modalSim;
-  saveData();
+  saveUser(currentUser);
   updateUserUI();
   closeModal('changeSimModal');
   showToast(`📱 SIM එක ${simLabel(_modalSim)} ලෙස වෙනස් කළා!`);
